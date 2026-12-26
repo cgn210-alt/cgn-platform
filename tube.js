@@ -278,7 +278,7 @@
   function dream() {
     if (!D) return dreamBox = h('div.t-dream.hide'); var o = D.dream, s = o.stock, known = o.log.filter(function (x) { return x[1] !== null; }), z = known[known.length - 1], a = o.area.rows, all = sum(a, function (x) { return x[1]; });
     return dreamBox = h('div.mp-panel.g-gap.t-sat.t-dream', null, h('h3', null, '드림온플러스'), h('p.g-small', null, o.what),
-      h('div.g-tiles', null, tile('배포 누계', full(z[1]) + '대', z[0] + ' 보고. 그 뒤 누계는 보고서에 없음'), tile('재고', full(s.all) + '대', s.day + ' · 본사 ' + s.hq + ' · 지사 ' + s.br)),
+      h('div.g-tiles', null, tile('배포 누계', full(z[1]) + '대', z[0] + ' 보고' + (z === o.log[o.log.length - 1] ? '' : '. 그 뒤 누계는 보고서에 없음')), tile('재고', full(s.all) + '대', s.day + ' · 본사 ' + s.hq + ' · 지사 ' + s.br)),
       h('h4', null, '배포와 재고'), sheet('드림온플러스 배포와 재고 표', '.t-few', ['보고일', '배포 누계', '재고'], o.log.slice().reverse().map(function (x) { return [x[0], x[1] === null ? '-' : full(x[1]) + '대', full(x[2]) + '대']; })),
       h('h4', null, '지역별 배포 (' + o.area.day + ')'), sheet('드림온플러스 지역별 배포 표', '.t-few', ['받은 곳', '대수'], a.map(function (x) { return [x[0], full(x[1]) + '대']; }).concat([['합계', full(all) + '대']])), h('p.g-small', null, '수신기 교체 비용을 셈하려고 정리한 수라 배포 누계보다 적습니다.'),
       h('h4', null, '지나온 일'), pairs(o.years), h('p.g-small', null, '출처: ' + o.src));
