@@ -1,14 +1,14 @@
-// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 카카오톡채널, 유튜브 밖의 시청 통로
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, 카카오톡채널, 유튜브 밖의 시청 통로
 // 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 카카오톡채널은 국내 PC에서 도는 kakao.mjs가 같은 가지에 올린다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
-  var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], days = {}, dates = [], at = 0, got = 0, busy = false;
+  var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], F = null, days = {}, dates = [], at = 0, got = 0, busy = false;
   P.pages.tube = {make: make, refresh: function () {}, open: load};
   var BY = {s: '구독자', v: '누적 조회수', avg: '최근 영상 평균 조회', rate: '구독자 대비 시청', up: '늘어난 조회'}, WHAT = ['구독자', '조회수', '동영상 수'];
   var OUT = [
     ['IPTV', [['KT Olleh TV', '237번'], ['SK Btv', '292번'], ['LG U+ tv', '271번']]],
     ['케이블 방송', [['LG 헬로비전', '288번'], ["D'Live", '304번'], ['현대 HCN (서울 서초구)', '550번']]],
-    ['앱', [['퐁당 OTT 앱', '내려받기', 'http://www.fondant.kr/about/download.html'], ['CGN 라이브앱', "마켓에서 'CGNTV Live' 검색"], ['CGN 라이브앱 (안드로이드)', '구글 플레이', 'https://play.google.com/store/apps/details?id=com.cgntv.app'], ['CGN 라이브앱 (아이폰)', '앱 스토어', 'https://apps.apple.com/kr/app/id395872401']]],
+    ['앱', [['퐁당 OTT 앱', '내려받기', 'http://www.fondant.kr/about/download.html'], ['CGN 라이브앱', "마켓에서 'CGNTV Live' 검색"], ['CGN 라이브앱 (안드로이드)', '구글 플레이', 'https://play.google.com/store/apps/details?id=net.cgntv.android.cgntvlive'], ['CGN 라이브앱 (아이폰)', '앱 스토어', 'https://apps.apple.com/kr/app/id395872401']]],
     ['웹·소셜', [['CGN 웹사이트', 'cgnkorea.net', 'https://www.cgnkorea.net/'], ['인스타그램', '@cgn_korea', 'https://www.instagram.com/cgn_korea/'], ['페이스북', 'cgnfriends', 'https://www.facebook.com/cgnfriends/']]]
   ];
 
@@ -16,13 +16,18 @@
   function read(u) { return fetch(u + '?t=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function load(force) {
     if (busy || (force !== true && Date.now() - got < 3e5)) return; busy = true;
-    Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json'), read(BASE + 'kakao.json').catch(function () { return {ch: {}, days: {}}; })]).then(function (r) {
-      busy = false; got = Date.now(); at = r[1].at; days = Object.assign({}, r[2], r[3].days); var seen = {};
+    Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json'), read(BASE + 'kakao.json').catch(function () { return {ch: {}, days: {}}; }), read(BASE + 'fondant.json').catch(function () { return null; })]).then(function (r) {
+      busy = false; got = Date.now(); at = r[1].at; F = movies(r[4], r[3].mv); days = Object.assign({}, r[2], r[3].days); var seen = {};
       Object.keys(days).forEach(function (k) { Object.keys(days[k]).forEach(function (d) { seen[d] = 1; }); }); dates = Object.keys(seen).sort();
       L = r[0].channels.map(function (c) { var o = r[1].ch[c.id] || {}; return Object.assign({}, c, {s: o.s || 0, v: o.v || 0, n: o.n || 0, r: o.r || [], late: o.at && at - o.at > DAY ? o.at : 0}, recent(o)); });
       K = (r[0].kakao || []).map(function (c) { var o = r[3].ch[c.id] || {}; return Object.assign({}, c, {f: o.f || 0, p: o.p || 0, r: o.r || [], at: o.at || 0}); });
       draw();
     }).catch(function () { busy = false; info.replaceChildren('수치를 불러오지 못했습니다. ', again()); });
+  }
+  // 퐁당 영화는 국내 PC가 따로 모으므로 같은 날짜끼리 합친다
+  function movies(f, m) {
+    if (f && m) { f.now.mv = m.n; f.rank.m = m.rank; f.ok.movie = m.at; Object.keys(m.days).forEach(function (d) { if (f.days[d]) f.days[d][4] = m.days[d][0]; if (f.ranks[d]) f.ranks[d][1] = m.days[d][1]; }); }
+    return f;
   }
   function again() { return h('button.g-chip', {type: 'button', onclick: function () { load(true); }}, '다시 불러오기'); }
 
@@ -51,8 +56,8 @@
     if (!L) return; var l = L.filter(function (c) { return st.group === '전체' || c.group === st.group; }), late = L.filter(function (c) { return c.late; }).length;
     info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
     var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
-    box.replaceChildren(h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
-      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), kakao(), notes());
+    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['카카오톡채널', '.t-kakao'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), kakao(), notes());
   }
   function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
   function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
@@ -102,6 +107,25 @@
     P.board.modal(c.name, h('div', null, h('p', null, out(url(c), '유튜브에서 채널 열기', '.w-btn.on.t-go')), h('div.g-tiles', null, tile('구독자', big(c.s) + '명', '늘어난 수 ' + more(up(c, 0))), tile('조회수', big(c.v) + '회', '늘어난 수 ' + more(up(c, 1))), tile('동영상', full(c.n) + '개', '늘어난 수 ' + more(up(c, 2))), tile('최근 영상 평균 조회', c.k ? big(c.avg) + '회' : '-', c.k ? '구독자의 ' + say('rate', c.rate) : '최근 ' + FRESH + '일 영상 없음')),
       c.r.length > 0 && h('h3', null, '최근 올린 영상'), c.r.length > 0 && videos(c.r.map(function (x) { return [c, x]; }), false)), {sub: c.group, wide: true});
   }
+  /* 퐁당 앱 */
+  function fondant() {
+    if (!F) return ''; var n = F.now, ds = Object.keys(F.days).sort(), last = ds[ds.length - 1], want = ago(last, st.span), b = ds.filter(function (d) { return d <= want; }).pop() || ds[0], two = b !== last;
+    // 칸의 순서: 설치, 구글 평가, 애플 평가, 시리즈, 영화, 회차
+    function grew(i) { var x = F.days[last][i], y = F.days[b][i]; return two && x != null && y != null ? dot(b) + ' 뒤 ' + more(x - y) : '변화는 내일부터 나옵니다'; }
+    var old = {google: '구글 플레이', apple: '앱 스토어', count: '콘텐츠 수', rank: '인기 순위', movie: '영화'}, late = Object.keys(old).filter(function (k) { return !F.ok[k] || at - F.ok[k] > DAY; }).map(function (k) { return old[k]; });
+    function star(v) { return v ? '★ ' + v.toFixed(1) : '-'; }
+    var had = Object.keys(F.ranks).sort().filter(function (d) { return d < last; }).pop();
+    function list(title, l, i) {
+      return l && l.length ? h('div.mp-panel', null, h('h4', null, title), h('ol.t-videos.t-rank', null, l.map(function (x, k) {
+        var o = had && F.ranks[had][i].length ? F.ranks[had][i].indexOf(x[0]) : -2, m = o === -2 || o === k ? '' : o < 0 ? '새로 들어옴' : o > k ? '▲ ' + (o - k) : '▼ ' + (k - o);
+        return h('li', null, out('https://www.fondant.kr/' + (i === 2 ? 'live/' + x[0] + '/play' : (x[2] === 'movie' ? 'movie/' : 'series/') + x[0]), x[1]), m && h('span.g-small', null, m));
+      }))) : '';
+    }
+    return h('div.mp-panel.g-gap.t-fondant', null, h('h3', null, '퐁당 앱'), h('p.g-small', null, P.stamp(F.at) + ' 기준. 가입자, 하루 이용자, 재생 수는 공개되지 않아 퐁당 관리자만 볼 수 있습니다.' + (late.length ? ' 하루 넘게 갱신되지 않은 값: ' + late.join(', ') : '')),
+      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', grew(0)), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('시리즈', full(n.pg || 0) + '편', grew(3)), tile('영화', (n.mv ? full(n.mv) + '편' : '-'), grew(4)), tile('영상 전체', full(n.md || 0) + '개', grew(5))),
+      h('h4', null, '퐁당에서 많이 보는 콘텐츠'), h('p.g-small', null, '퐁당이 보여 주는 인기 순위 그대로입니다. 순위만 공개되고 재생 수는 나오지 않습니다.' + (had ? ' 화살표는 ' + dot(had) + '과 견준 것입니다.' : '')),
+      h('div.t-ranks', null, list('시리즈 10위', F.rank.v, 0), list('영화 10위', F.rank.m, 1), list('실시간 채널 10위', F.rank.c, 2)));
+  }
   /* 카카오톡채널 */
   function kakao() {
     var l = K.filter(function (c) { return c.at; }), posts = []; if (!K.length) return '';
@@ -117,6 +141,6 @@
     return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));
   }
   function outside() {
-    return h('div.mp-panel.g-gap', null, h('h3', null, '유튜브 밖에서 보는 곳'), h('p.g-small', null, '이 통로들은 시청자 수가 공개되지 않아 안내와 바로가기만 둡니다.'), h('div.t-out', null, OUT.map(function (g) { return h('section', null, h('h4', null, g[0]), h('dl', null, g[1].map(function (x) { return h('div', null, h('dt', null, x[0]), h('dd', null, x[2] ? out(x[2], x[1]) : x[1])); }))); })));
+    return h('div.mp-panel.g-gap.t-outside', null, h('h3', null, '유튜브 밖에서 보는 곳'), h('p.g-small', null, '이 통로들은 시청자 수가 공개되지 않아 안내와 바로가기만 둡니다.'), h('div.t-out', null, OUT.map(function (g) { return h('section', null, h('h4', null, g[0]), h('dl', null, g[1].map(function (x) { return h('div', null, h('dt', null, x[0]), h('dd', null, x[2] ? out(x[2], x[1]) : x[1])); }))); })));
   }
 })(window.P);
