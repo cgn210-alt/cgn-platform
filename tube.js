@@ -155,6 +155,17 @@
       h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', b !== last && x != null && y != null ? dot(b) + ' 뒤 ' + more(x - y) : '변화는 내일부터 나옵니다'), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('최근 업데이트', day(n.gAt > n.verAt ? n.gAt : n.verAt || n.gAt), '안드로이드 ' + day(n.gAt) + ' · 아이폰 ' + day(n.verAt))));
   }
   /* 카카오톡채널 */
+  // 매일 모은 친구 수를 월요일부터 일요일까지로 묶는다. 한 주의 값은 그 주에 마지막으로 모은 값
+  function weeks(l) {
+    var W = {};
+    l.forEach(function (c, i) { Object.keys(days[c.id] || {}).sort().forEach(function (d) { var m = ago(d, (new Date(iso(d)).getUTCDay() + 6) % 7), w = W[m] = W[m] || {v: l.map(function () { return null; }), d: d}; w.v[i] = days[c.id][d][0]; if (d > w.d) w.d = d; }); });
+    var all = Object.keys(W).sort().reverse(); if (!all.length) return ''; function md(d) { return Number(d.slice(4, 6)) + '/' + Number(d.slice(6)); }
+    // 빠진 채널이 있는 주는 합계를 내지 않는다
+    function total(m) { return W[m] && W[m].v.every(function (x) { return x !== null; }) ? sum(W[m].v, function (x) { return x; }) : null; }
+    return [h('h4', null, '주별 친구 수'), sheet('카카오톡채널 주별 친구 수 표', '.t-few.t-week', ['기간', '합계', '앞 주보다'].concat(l.map(function (c) { return c.name; })), all.map(function (m) {
+      var t = total(m), p = total(ago(m, 7)); return [m.slice(0, 4) + '년 ' + md(m) + '~' + md(ago(m, -6)), t === null ? '-' : full(t), t === null || p === null ? '-' : more(t - p)].concat(W[m].v.map(function (x) { return x === null ? '-' : full(x); }));
+    })), h('p.g-small', null, '그 주에 마지막으로 모은 값입니다. 맨 위 줄은 ' + dot(W[all[0]].d) + '까지의 값이며, 2026년 12월 27일부터 모으기 시작했습니다.')];
+  }
   function kakao() {
     var l = K.filter(function (c) { return c.at; }), posts = []; if (!K.length) return '';
     l.forEach(function (c) { c.r.forEach(function (x) { if (at - x[2] < FRESH * DAY) posts.push([c, x]); }); }); var liked = posts.filter(function (x) { return x[1][3] + x[1][4] + x[1][5]; }).sort(function (a, b) { return b[1][3] + b[1][4] + b[1][5] - a[1][3] - a[1][4] - a[1][5]; });
@@ -162,7 +173,7 @@
     return h('div.mp-panel.g-gap.t-kakao', null, h('h3', null, '카카오톡채널'), h('p.g-small', null, '채널 이름을 누르면 카카오톡채널이 열립니다. 메시지를 열어 본 수와 소식 조회수는 채널 관리자센터에서만 볼 수 있습니다.' + (old ? ' ' + old + '곳은 하루 넘게 갱신되지 않았습니다.' : '') + (l.length ? ' ' + P.stamp(Math.max.apply(null, l.map(function (c) { return c.at; }))) + ' 기준.' : '')),
       l.length ? [h('div.g-tiles', null, tile('친구 합계', full(sum(l, function (c) { return c.f; })) + '명', any ? dot(since) + ' 뒤 ' + more(sum(u, function (x) { return x; })) + '명' : '변화는 내일부터 나옵니다'), tile('최근 ' + FRESH + '일 소식 반응', full(sum(posts, function (x) { return x[1][3] + x[1][4] + x[1][5]; })) + '건', '좋아요·댓글·공유, 소식 ' + posts.length + '개 (채널마다 최대 10개)')),
         h('div.scroll', {tabIndex: 0, role: 'region', 'aria-label': '카카오톡채널 수치 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['채널', '친구', '늘어난 친구', '소식', '마지막 소식'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.slice().sort(function (a, b) { return b.f - a.f; }).map(function (c) { var last = c.r.reduce(function (a, x) { return Math.max(a, x[2]); }, 0); return h('tr', null, h('th', {scope: 'row'}, out('https://pf.kakao.com/' + c.id, c.name)), h('td', null, full(c.f)), h('td', null, more(up(c, 0))), h('td', null, full(c.p)), h('td', null, last ? P.stamp(last).slice(0, 10) : '-')); })))),
-        liked.length > 0 && h('h4', null, '최근 반응이 많은 소식'), liked.length > 0 && h('ol.t-videos', null, liked.slice(0, 5).map(function (x) { return h('li', null, out('https://pf.kakao.com/' + x[0].id + '/' + x[1][0], x[1][1] || '제목 없는 소식'), h('span.g-small', null, x[0].name + ' · 좋아요 ' + x[1][3] + ' · 댓글 ' + x[1][4] + ' · 공유 ' + x[1][5] + ' · ' + P.stamp(x[1][2]).slice(5, 10))); }))]
+        weeks(l), liked.length > 0 && h('h4', null, '최근 반응이 많은 소식'), liked.length > 0 && h('ol.t-videos', null, liked.slice(0, 5).map(function (x) { return h('li', null, out('https://pf.kakao.com/' + x[0].id + '/' + x[1][0], x[1][1] || '제목 없는 소식'), h('span.g-small', null, x[0].name + ' · 좋아요 ' + x[1][3] + ' · 댓글 ' + x[1][4] + ' · 공유 ' + x[1][5] + ' · ' + P.stamp(x[1][2]).slice(5, 10))); }))]
         : h('p', null, '아직 모은 수치가 없습니다.'));
   }
   /* 인스타그램·페이스북 */
