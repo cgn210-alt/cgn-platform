@@ -1,4 +1,4 @@
-// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 사람이 적는 인스타그램·페이스북, CGN 웹사이트, IPTV·케이블 가입자, 유튜브 밖의 시청 통로
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 사람이 적는 인스타그램·페이스북, CGN 웹사이트, IPTV·케이블 가입자, 위성방송, 유튜브 밖의 시청 통로
 // 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 카카오톡채널은 국내 PC에서 도는 kakao.mjs가 같은 가지에 올린다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
@@ -63,8 +63,8 @@
     if (!L) return; var l = L.filter(function (c) { return st.group === '전체' || c.group === st.group; }), late = L.filter(function (c) { return c.late; }).length;
     info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
     var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
-    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['인스타그램·페이스북', '.t-sns'], ['CGN 웹사이트', '.t-web'], ['IPTV·케이블', '.t-tv'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
-      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), social(), site(), cable(), notes());
+    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['인스타그램·페이스북', '.t-sns'], ['CGN 웹사이트', '.t-web'], ['IPTV·케이블', '.t-tv'], ['위성방송', '.t-sat'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), social(), site(), cable(), sat(), notes());
   }
   function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
   function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
@@ -260,6 +260,15 @@
       ms.length ? h('div.scroll', {tabIndex: 0, role: 'region', 'aria-label': '방송사별 시청률 기록 표'}, h('table.t-table.t-rate', null, h('thead', null, h('tr', null, ['달'].concat(cols.map(function (c) { return c.short; }), '시청자 수', '자료', can ? '고치기' : []).map(function (t) { return h('th', {scope: 'col'}, t); }))),
         h('tbody', null, ms.slice(0, 13).map(function (m) { var o = rec('tv', m).v; return h('tr', null, h('th', {scope: 'row'}, mon(m)), cols.map(function (c) { var x = get(m, c.key); return h('td', null, x != null ? [x + '%', h('span.g-small.t-kind', null, step(m, c.key))] : '-'); }), h('td', null, o.p != null ? full(o.p) : '-'), h('td.t-src', null, o.s || '-'), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': mon(m) + ' 시청률 고치기', onclick: function () { visit('tv', m); }}, '고치기'))); }))))
         : h('p', null, N ? '아직 적은 시청률이 없습니다.' : '기록을 불러오는 중입니다.')];
+  }
+  /* 위성방송: 안테나로 바로 받아 보는 무료 방송이라 시청자를 셀 수 없다. 위성이 바뀌면 tv.json의 sat을 고친다 */
+  function sat() {
+    if (!TV || !TV.sat) return ''; var S = TV.sat, on = S.rows.filter(function (x) { return x.on; }), off = S.rows.filter(function (x) { return !x.on; }), k = S.sky, d = k.now[0] - k.now[1];
+    return h('div.mp-panel.g-gap.t-sat', null, h('h3', null, '위성방송'), h('p.g-small', null, '안테나와 수신기만 있으면 가입하지 않고 보는 무료 방송이라 가입자 수가 없습니다. 시청자 수도 공개된 자료에서 찾지 못했습니다. ' + S.told + '에 확인한 내용입니다.'),
+      h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '위성방송 표'}, h('table.t-table.t-sky', null, h('thead', null, h('tr', null, ['위성', '상태', '채널', '볼 수 있는 곳'].map(function (t) { return h('th', {scope: 'col'}, t); }))),
+        h('tbody', null, on.concat(off).map(function (x) { return h('tr', null, h('th', {scope: 'row'}, x.name), h('td', null, x.on ? '방송 중' : x.end + ' 종료'), h('td', null, x.what), h('td', null, (x.on ? '' : '종료 전: ') + x.area)); })))),
+      h('p.g-small', null, '출처: ', S.src.map(function (s, i) { return [i ? ', ' : '', out(s[1], s[0])]; })),
+      h('h4', null, '참고: KT스카이라이프'), h('p.g-small', null, '국내 유료 위성방송입니다. ' + TV.halves[0].name + ' 가입자는 ' + full(k.now[0]) + '명(' + TV.halves[1].name + '보다 ' + (d > 0 ? '+' : '') + full(d) + ')입니다. ', out(k.src[1], k.src[0]), '에서 CGN을 찾지 못해 CGN이 나오는 곳에 넣지 않았습니다.'));
   }
   function notes() {
     return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));

@@ -11,5 +11,14 @@
     {"key": "hello", "short": "헬로비전", "name": "LG 헬로비전", "kind": "케이블", "no": "288번", "now": [3337145, 3391130]},
     {"key": "dlive", "short": "딜라이브", "name": "딜라이브", "kind": "케이블", "no": "304번", "now": [1783386, 1825846]},
     {"key": "hcn", "short": "HCN", "name": "HCN", "kind": "케이블", "no": "550번", "part": "서울 서초구", "now": [1222811, 1238976]}
-  ]
+  ],
+  "sat": {
+    "told": "2026.12.27",
+    "rows": [
+      {"name": "무궁화위성 5A", "on": true, "what": "한국어·일본어·중국어 채널, 24시간", "area": "한국, 일본, 대만, 필리핀, 괌, 중국 동해안 일부, 러시아 남해안 일부"},
+      {"name": "인텔샛 20 (IS-20)", "on": false, "end": "2026.03.31", "what": "-", "area": "아프리카 전 지역, 서아시아(서남아시아, 중동)"}
+    ],
+    "src": [["CGN 시청안내", "https://www.cgnkorea.net/media/guide?action=2"], ["CGN 종료 공지", "https://www.cgnkorea.net/customer/notice/00030800-0000-0000-0000-00000000017d"], ["LyngSat", "https://www.lyngsat.com/tvchannels/kr/CGN-TV.html"]],
+    "sky": {"now": [2664965, 2679578], "src": ["KT스카이라이프 대리점 채널표", "https://www.kt-sky.kr/bbs/board.php?bo_table=info&wr_id=1850"]}
+  }
 }
