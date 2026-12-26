@@ -21,7 +21,7 @@
     P.listen('items/tube', function (v) { N = v || {}; if (snsBox) { var o = snsBox; o.replaceWith(social()); } if (webBox) { var w = webBox; w.replaceWith(site()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } }, function () { heard = false; });
   }
   function past() {
-    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } if (bridgeBox) { var c = bridgeBox; c.replaceWith(bridge()); } }).catch(function () {});
+    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (tvBox) { var t = tvBox; t.replaceWith(cable()); } if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } if (bridgeBox) { var c = bridgeBox; c.replaceWith(bridge()); } }).catch(function () {});
   }
   function load(force) {
     hear(); past();
@@ -251,9 +251,20 @@
       h('div.g-tiles', null, tile('CGN이 나오는 ' + use.length + '곳 가입자', big(add(use, 0)) + '명', sub(use)), tile('IPTV ' + kind('IPTV').length + '곳', big(add(kind('IPTV'), 0)) + '명', sub(kind('IPTV'))), tile('케이블 ' + kind('케이블').length + '곳', big(add(kind('케이블'), 0)) + '명', sub(kind('케이블'))), tile('전체 유료방송 가운데', (add(use, 0) / a.all * 100).toFixed(1) + '%', '전체 가입자 ' + big(a.all) + '명')),
       h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': 'IPTV·케이블 가입자 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['방송사', 'CGN 번호', '가입자', '앞 반기보다', '전체 가운데'].map(function (t) { return h('th', {scope: 'col'}, t); }))),
         h('tbody', null, TV.rows.map(function (x) { return h('tr', null, h('th', {scope: 'row'}, x.name, h('span.g-small.t-kind', null, x.kind + (x.part ? ' · CGN은 ' + x.part + '만' : ''))), h('td', null, x.no), h('td', null, full(x.now[0])), h('td', null, x.now[1] != null ? more(x.now[0] - x.now[1]) : '-'), h('td', null, (x.now[0] / a.all * 100).toFixed(1) + '%')); })))),
-      h('p.g-small', null, (cut.length ? cut.map(function (x) { return x.name; }).join(', ') + '은 일부 지역에서만 CGN이 나와 합계에서 뺐습니다. ' : '') + '한 집이 여러 대를 쓰면 여러 번 세고, 요금제에 따라 CGN이 빠져 있을 수 있습니다. 출처: ', a.src.concat(b ? b.src : []).map(function (s, i) { return [i ? ', ' : '', out(s[1], s[0])]; })), rating());
+      h('p.g-small', null, (cut.length ? cut.map(function (x) { return x.name; }).join(', ') + '은 일부 지역에서만 CGN이 나와 합계에서 뺐습니다. ' : '') + '한 집이 여러 대를 쓰면 여러 번 세고, 요금제에 따라 CGN이 빠져 있을 수 있습니다. 출처: ', a.src.concat(b ? b.src : []).map(function (s, i) { return [i ? ', ' : '', out(s[1], s[0])]; })), weekly(), rating());
   }
   // 시청률은 공개되지 않아 담당자가 받은 자료를 달마다 방송사별로 적는다
+  // 콘텐츠플랫폼기획실 주간보고의 IPTV 시청률. 값의 차례는 도구의 TV와 같다: CGN, CBS, CTS, C채널, GOODTV
+  function weekly() {
+    if (!D || !D.rating || !D.rating.log.length) return ''; var o = D.rating, l = o.log.slice().reverse(), a = l[0], b = l[1], t = o.top;
+    function place(v) { return v.filter(function (x) { return x > v[0]; }).length + 1; }
+    function step(x, y) { var d = x - y; return (d > 0 ? '+' : d < 0 ? '-' : '') + Math.abs(d).toFixed(5); }
+    return [h('h4', null, '주간 시청률 (IPTV, 기독교 방송 5곳)'), h('p.g-small', null, '회사가 받은 IPTV 시청률로, KT·SK·LG를 나누지 않은 값입니다. 보고서에 단위가 적혀 있지 않아 숫자를 그대로 옮겼습니다.'),
+      h('div.g-tiles', null, tile('CGN 주간 시청률', a[2][0].toFixed(5), a[1] + (b ? ' · 앞 보고보다 ' + step(a[2][0], b[2][0]) : '')), tile('주간 순위', place(a[2]) + '위', '5곳 가운데 · ' + a[0] + ' 보고'), a[3] && tile('CGN 누적 시청률', a[3][0].toFixed(5), '누적 순위 ' + place(a[3]) + '위')),
+      sheet('주간 시청률 표', '.t-few.t-week', ['보고일', '기간', 'CGN', '순위', 'CBS', 'CTS', 'C채널', 'GOODTV', 'CGN 누적'], l.map(function (x, i) { return [x[0], x[1] + (l[i + 1] && l[i + 1][1] === x[1] ? ' *' : ''), h('b', null, x[2][0].toFixed(5)), place(x[2]) + '위'].concat(x[2].slice(1).map(function (v) { return v.toFixed(5); }), x[3] ? x[3][0].toFixed(5) : '-'); })),
+      l.some(function (x, i) { return l[i + 1] && l[i + 1][1] === x[1]; }) && h('p.g-small', null, '* 보고서에 앞 주와 같은 기간으로 적혀 있습니다. 숫자는 앞 주와 다릅니다.'),
+      t && [h('h4', null, '많이 본 프로그램 (' + t.span + ')'), sheet('많이 본 프로그램 표', '.t-few', ['프로그램', '방송', '시청률'], t.rows.map(function (x) { return [x[0], x[1], x[2].toFixed(5)]; }))], h('p.g-small', null, '출처: ' + o.src)];
+  }
   function rating() {
     var can = P.can('tube', 'edit'), ms = daysOf('tv').reverse(), cols = TV.rows.concat({key: '', short: '전체'});
     function get(m, k) { var v = rec('tv', m).v; return k ? (v.b || {})[k] : v.f; }
