@@ -17,7 +17,7 @@
 7. 프로젝트 설정 > 내 앱 > 웹 앱 추가에서 나온 값을 `firebase-config.js`에 넣기
 8. GitHub에 저장소 `cgn-platform`(Public)을 만들고 `사이트-올리기.bat` 실행, Settings > Pages에서 main / (root) 저장
 9. 마스터로 로그인해 관리 > 자료에서 드라이브의 `플랫폼자료.json` 올리기
-10. 관리 > 사람과 권한에서 팀장과 팀원 등록
+10. 관리 > 구성원 권한에서 구성원 등록
 
 ## 파일
 
@@ -27,14 +27,14 @@
 | core.js | 공통 도구, 저장, 전용 화면을 움직이는 실행기 |
 | board.js | 목록, 한 건 수정, 승인 요청과 승인함 |
 | team.js | 팀 현황과 의견 |
-| admin.js | 사람과 권한, 팀, 게시판, 자료 관리 |
+| admin.js | 구성원 권한, 직책, 팀, 게시판, 자료 관리 |
 | app.js | 로그인하고 권한에 맞게 화면 엮기 |
 
 ## Firebase 저장 위치 (`platform/`)
 
 | 위치 | 내용 |
 |---|---|
-| master, meta, teams, users | 마스터, 버전, 팀, 사람과 권한 |
+| master, meta, teams, users | 마스터, 버전과 직책, 팀, 구성원 권한 |
 | boards | 게시판과 칸의 정의 |
 | items, private | 공유 항목, 마스터만 보는 항목 |
 | views | 자동으로 만드는 보기 자료 |
