@@ -4,7 +4,7 @@
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
   var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], F = null, TV = null, days = {}, dates = [], at = 0, got = 0, busy = false;
   // 인스타그램과 페이스북은 허락 없는 자동 수집을 막으므로 담당자가 적는다. 기록은 items/tube/<계정>-<날짜>에 {f: 팔로워, p: 둘째 값}으로 둔다
-  var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null, webBox = null, tvBox = null, D = null, satBox = null, dreamBox = null, bridgeBox = null; // 달마다 적는 값은 items/tube/web-<연월>에 {f: 방문자, p: 페이지 조회}, tv-<연월>에 {b: {방송사 key: 시청률}, f: 전체 시청률, p: 시청자 수, s: 자료 이름}으로 둔다
+  var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null, webBox = null, fonBox = null, tvBox = null, D = null, satBox = null, dreamBox = null, bridgeBox = null; // 달마다 적는 값은 items/tube/web-<연월>에 {f: 방문자, p: 페이지 조회}, tv-<연월>에 {b: {방송사 key: 시청률}, f: 전체 시청률, p: 시청자 수, s: 자료 이름}으로 둔다
   P.pages.tube = {make: make, refresh: function () {}, open: load};
   var BY = {s: '구독자', v: '누적 조회수', avg: '최근 영상 평균 조회', rate: '구독자 대비 시청', up: '늘어난 조회'}, WHAT = ['구독자', '조회수', '동영상 수'];
   var OUT = [
@@ -21,7 +21,7 @@
     P.listen('items/tube', function (v) { N = v || {}; if (snsBox) { var o = snsBox; o.replaceWith(social()); } if (webBox) { var w = webBox; w.replaceWith(site()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } }, function () { heard = false; });
   }
   function past() {
-    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (tvBox) { var t = tvBox; t.replaceWith(cable()); } if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } if (bridgeBox) { var c = bridgeBox; c.replaceWith(bridge()); } }).catch(function () {});
+    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (fonBox) { var f = fonBox; f.replaceWith(fondant()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } if (bridgeBox) { var c = bridgeBox; c.replaceWith(bridge()); } }).catch(function () {});
   }
   function load(force) {
     hear(); past();
@@ -118,6 +118,14 @@
       c.r.length > 0 && h('h3', null, '최근 올린 영상'), c.r.length > 0 && videos(c.r.map(function (x) { return [c, x]; }), false)), {sub: c.group, wide: true});
   }
   function star(v) { return v ? '★ ' + v.toFixed(1) : '-'; }
+  // 콘텐츠플랫폼기획실 주간보고의 누적 가입자수. 늘어난 수는 바로 앞 주와 빼서 구한다
+  function joined() {
+    var l = D && D.fondant ? D.fondant.log.slice().reverse() : []; if (!l.length) return ''; var a = l[0], z = l[l.length - 1];
+    function near(i) { return l[i + 1] && new Date(l[i][0].replace(/\./g, '/')) - new Date(l[i + 1][0].replace(/\./g, '/')) < 10 * DAY; }
+    function grew(i) { return near(i) ? more(l[i][2] - l[i + 1][2]) : '-'; }
+    return [h('h4', null, '가입자수'), h('div.g-tiles', null, tile('누적 가입자', full(a[2]) + '명', a[1] + ' 주간'), tile('한 주 동안', grew(0) + (near(0) ? '명' : ''), near(1) ? '앞 주 ' + grew(1) + '명' : ''), l.length > 1 && tile(z[0].slice(0, 4) + '년 ' + z[1] + ' 주간 뒤로', more(a[2] - z[2]) + '명', '그때 ' + full(z[2]) + '명')),
+      sheet('퐁당 가입자수 표', '.t-few', ['기간', '누적 가입자', '앞 주보다'], l.map(function (x, i) { return [x[0].slice(0, 4) + '년 ' + x[1], full(x[2]), grew(i)]; })), h('p.g-small', null, '출처: ' + D.fondant.src + '. 앞 주 기록이 없으면 -로 둡니다.')];
+  }
   /* 퐁당 앱 */
   function fondant() {
     if (!F) return ''; var n = F.now, ds = Object.keys(F.days).sort(), last = ds[ds.length - 1], want = ago(last, st.span), b = ds.filter(function (d) { return d <= want; }).pop() || ds[0], two = b !== last;
@@ -131,8 +139,8 @@
         return h('li', null, out('https://www.fondant.kr/' + (i === 2 ? 'live/' + x[0] + '/play' : (x[2] === 'movie' ? 'movie/' : 'series/') + x[0]), x[1]), m && h('span.g-small', null, m));
       }))) : '';
     }
-    return h('div.mp-panel.g-gap.t-fondant', null, h('h3', null, '퐁당 앱'), h('p.g-small', null, P.stamp(F.at) + ' 기준. 가입자, 하루 이용자, 재생 수는 공개되지 않아 퐁당 관리자만 볼 수 있습니다.' + (late.length ? ' 하루 넘게 갱신되지 않은 값: ' + late.join(', ') : '')),
-      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', grew(0)), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('시리즈', full(n.pg || 0) + '편', grew(3)), tile('영화', (n.mv ? full(n.mv) + '편' : '-'), grew(4)), tile('영상 전체', full(n.md || 0) + '개', grew(5))),
+    return fonBox = h('div.mp-panel.g-gap.t-fondant', null, h('h3', null, '퐁당 앱'), h('p.g-small', null, P.stamp(F.at) + ' 기준. ' + (D && D.fondant ? '가입자수는 주간보고에서 옮깁니다. ' : '가입자, ') + '하루 이용자, 재생 수는 공개되지 않아 퐁당 관리자만 볼 수 있습니다.' + (late.length ? ' 하루 넘게 갱신되지 않은 값: ' + late.join(', ') : '')),
+      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', grew(0)), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('시리즈', full(n.pg || 0) + '편', grew(3)), tile('영화', (n.mv ? full(n.mv) + '편' : '-'), grew(4)), tile('영상 전체', full(n.md || 0) + '개', grew(5))), joined(),
       h('h4', null, '퐁당에서 많이 보는 콘텐츠'), h('p.g-small', null, '퐁당이 보여 주는 인기 순위 그대로입니다. 순위만 공개되고 재생 수는 나오지 않습니다.' + (had ? ' 화살표는 ' + dot(had) + '과 견준 것입니다.' : '')),
       h('div.t-ranks', null, list('시리즈 10위', F.rank.v, 0), list('영화 10위', F.rank.m, 1), list('실시간 채널 10위', F.rank.c, 2)));
   }
