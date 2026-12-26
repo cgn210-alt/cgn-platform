@@ -119,7 +119,7 @@
   function commit(id, item, was, now, own, hide) {
     var cur = item && (own ? P.secret[id] : P.items[id] || {})[item];
     if (item && (!cur || cur.at !== was.at)) { P.say('그 사이 다른 사람이 고쳤습니다. 닫고 다시 열어 주세요.', true); return Promise.resolve(false); }
-    if (P.can(id, 'edit')) return P.done(P.write(B.apply(id, item || P.newId(), was && was.v, now, own, hide, P.mail)), now ? '저장했습니다.' : '삭제했습니다.');
+    if (P.can(id, 'edit')) { var key = item || P.newId(), map = B.apply(id, key, was && was.v, now, own, hide, P.mail), more = P.master && id === 'org' ? P.admin.fromOrg(map, key, was && was.v, now) : ''; return P.done(P.write(map), (now ? '저장했습니다.' : '삭제했습니다.') + more); }
     var r = {board: id, item: item || P.newId(), op: !now ? 'del' : was ? 'set' : 'add', at: Date.now(), by: P.mail, status: 'wait'};
     if (was) { r.base = was.at; r.old = was.v; } if (now) r.now = now;
     return P.done(P.ref('requests/' + P.key + '/' + P.newId()).set(r), '승인을 요청했습니다. ‘내 요청’에서 진행을 볼 수 있습니다.');
@@ -137,9 +137,10 @@
   };
   function card(r) {
     var def = P.boards[r.board] || {name: '없어진 게시판', fields: {}}, cur = (P.items[r.board] || {})[r.item], wait = r.status === 'wait';
-    var stale = wait && P.master && r.op !== 'add' && (!cur || cur.at !== r.base), name = String((r.now || r.old || {})[def.title] || '');
+    var stale = wait && P.master && r.op !== 'add' && (!cur || cur.at !== r.base), name = String((r.now || r.old || {})[def.title] || ''), note = wait && P.master && r.board === 'org' && P.admin.orgNote(r.item, cur && cur.v, r.now);
     return h('li.g-card', null, h('div.g-head', null, h('h3', null, def.name + ' ' + {add: '추가', set: '수정', del: '삭제'}[r.op] + ' · ' + name), h('span.g-tag' + (wait ? '.on' : ''), null, {wait: '기다리는 중', ok: '승인됨', no: '돌려보냄'}[r.status])),
       h('p.g-small', null, who(r.by) + ' · ' + P.stamp(r.at) + (r.doneAt ? ' · 처리 ' + P.stamp(r.doneAt) : '')), diff(def, r.old, r.now), r.reason && h('p', null, '돌려보낸 까닭: ' + r.reason),
+      note && h('p.g-small', null, note),
       stale && h('p.g-err', null, cur ? '요청한 뒤에 이 항목이 바뀌었습니다. 승인하면 지금 내용이 요청한 내용으로 바뀝니다.' : '요청한 뒤에 이 항목이 없어졌습니다. 돌려보내 주세요.'),
       wait && h('div.g-tools', null, P.master ? [h('button.w-btn.on', {type: 'button', disabled: !!(stale && !cur), onclick: function () { this.disabled = true; approve(r); }}, '승인'), h('button.w-btn', {type: 'button', onclick: function () { var t = prompt('돌려보내는 까닭을 적어 주세요.', ''); if (t !== null) P.done(P.ref('requests/' + r.key + '/' + r.id).update({status: 'no', reason: t.trim().slice(0, 300), doneAt: Date.now()}), '돌려보냈습니다.'); }}, '돌려보내기')]
         : h('button.w-btn', {type: 'button', onclick: function () { P.done(P.ref('requests/' + r.key + '/' + r.id).remove(), '요청을 거두었습니다.'); }}, '요청 거두기')));
@@ -149,7 +150,8 @@
     // 요청 뒤에 생긴 칸이나 다른 사람이 고친 칸은 지키고, 요청에서 바꾼 칸만 반영한다
     var now = null; if (r.now) { now = Object.assign({}, cur ? cur.v : r.now); Object.keys(r.now).forEach(function (k) { if (!r.old || r.now[k] !== r.old[k]) now[k] = r.now[k]; }); }
     var m = B.apply(r.board, r.item, cur && cur.v, now, false, false, r.by, P.mail), at = 'requests/' + r.key + '/' + r.id; m[at + '/status'] = 'ok'; m[at + '/doneAt'] = Date.now();
-    P.done(P.write(m), '승인해 게시판에 반영했습니다.');
+    var more = r.board === 'org' ? P.admin.fromOrg(m, r.item, cur && cur.v, now) : '';
+    P.done(P.write(m), '승인해 게시판에 반영했습니다.' + more);
   }
 
   // 새 게시판의 항목도 통합 검색에 나오게 한다

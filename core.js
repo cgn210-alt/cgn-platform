@@ -46,6 +46,7 @@
     hit.forEach(function (k) { P.raw[k] = P.RICH[k].make(P.list(board)); });
     P.run.touch(hit.concat('extra'));
     if (P.board) P.board.refresh(board);
+    if (board === 'org' && P.master) P.admin.draw();
     Object.keys(P.pages || {}).forEach(function (k) { if (k === board || (P.boards[board] || {}).host === k) P.pages[k].refresh(); });
   };
 
