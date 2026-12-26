@@ -31,7 +31,7 @@
   };
   P.teamName = function (id) { return (P.teams[id] && P.teams[id].name) || id || ''; };
   P.srcName = function (b) { var n = P.boards[b].name; return P.NAMES.indexOf(n) < 0 ? n : n + ' 게시판'; };
-  P.show = function (v, f) { return v == null || v === '' ? '' : f.type === 'team' ? P.teamName(v) : f.type === 'check' ? (v ? '예' : '아니요') : f.type === 'number' ? Number(v).toLocaleString('ko-KR') : String(v); };
+  P.show = function (v, f) { return v == null || v === '' ? '' : f.type === 'team' ? P.teamName(v) : f.type === 'check' ? (v ? '예' : '아니요') : f.type === 'photo' ? '사진 있음' : f.type === 'number' ? Number(v).toLocaleString('ko-KR') : String(v); };
   P.fieldsOf = function (def, all) { return P.sorted(def.fields).filter(function (k) { return all || !def.fields[k].off; }); };
   P.save = function (name, text, type) { var a = P.h('a', {href: URL.createObjectURL(new Blob([text], {type: type})), download: name}); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); };
 
@@ -46,6 +46,7 @@
     hit.forEach(function (k) { P.raw[k] = P.RICH[k].make(P.list(board)); });
     P.run.touch(hit.concat('extra'));
     if (P.board) P.board.refresh(board);
+    Object.keys(P.pages || {}).forEach(function (k) { if (k === board || (P.boards[board] || {}).host === k) P.pages[k].refresh(); });
   };
 
   // 클로드 아티팩트의 dash를 대신한다. 그리는 동안 읽은 자료를 기억해, 바뀐 자료를 쓰는 부분만 다시 그린다

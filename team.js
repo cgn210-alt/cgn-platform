@@ -44,7 +44,7 @@
     if (list.indexOf(st.team) < 0) { st.team = list.filter(function (t) { return Object.keys(P.teams[t].members || {}).length; })[0] || list[0]; st.who = ''; }
     var turn = ++st.turn, team = st.team, month = st.month, info = P.teams[team], people = Object.keys(info.members || {});
     var tools = h('div.g-tools', null, h('div.g-seg', {role: 'group', 'aria-label': '팀 고르기'}, list.map(function (t) { return h('button.w-btn' + (t === team ? '.on' : ''), {type: 'button', 'aria-pressed': String(t === team), onclick: function () { st.team = t; st.who = ''; T.draw(); }}, P.teamName(t)); })), monthBox());
-    var out = h('div', null, h('p.g-small', null, '불러오는 중입니다.')); box.replaceChildren(h('h2', null, '팀 현황'), h('p.g-small', null, '팀원의 업무일지를 달마다 모은 것입니다. 팀 단위로만 견주며 개인 점수와 순위는 만들지 않습니다.'), tools, out);
+    var out = h('div', null, h('p.g-small', null, '불러오는 중입니다.')); box.replaceChildren(h('h2', null, '팀 현황'), h('p.g-small', null, '팀원의 업무일지를 달마다 모은 것입니다. 팀 단위로만 견주며 개인 점수와 순위는 만들지 않습니다.'), tools, people.length ? P.faces(info.members, function (k) { if (T.show) T.show(k); }) : '', out);
     if (!people.length) { out.replaceChildren(h('p', null, '이 팀에 등록한 팀원이 없습니다.' + (P.master ? ' 관리 메뉴에서 팀을 정해 주세요.' : ''))); if (P.master) compare(out, turn); return; }
     var prev = shift(month, -1);
     Promise.all([Promise.all(people.map(function (k) { return load(k, prev, month); })), P.read('review/' + team + '/' + month), P.read('open/' + team + '/' + month)]).then(function (r) {
@@ -76,7 +76,7 @@
       var l = rows.filter(function (r) { return r.person === st.who; }), days = Array.from(new Set(l.map(function (r) { return r.date; }))).sort().reverse();
       body.replaceChildren.apply(body, !st.who ? [] : !l.length ? [h('p.g-small', null, '이달에 적은 기록이 없습니다.')] : days.map(function (d) { var x = l.filter(function (r) { return r.date === d; }); return h('div.g-day', null, h('h4', null, d + ' · ' + span(min(x.filter(function (r) { return r.work; })))), h('ul', null, x.map(function (r) { return h('li', null, r.s + '~' + r.e + ' ' + r.title, h('span.g-small', null, ' ' + [r.kind, r.team, r.task, '강도 ' + r.load, r.sudden && '갑자기 생긴 일', r.note].filter(Boolean).join(' · '))); }))); }));
     }
-    show();
+    show(); T.show = function (k) { st.who = pick.value = k; show(); pick.closest('.mp-panel').scrollIntoView({block: 'start'}); };
     return h('div.mp-panel.g-gap', null, h('div.g-head', null, h('h3', null, '세부 기록'), h('button.w-btn', {type: 'button', disabled: !rows.length, onclick: csv}, '표로 내려받기(CSV)')), h('p.g-small', null, '본인, 팀장, 마스터만 볼 수 있습니다. 업무를 돕고 나누는 데에만 써 주세요.'), pick, body);
   }
   function csv() {
@@ -94,7 +94,7 @@
   }
   // 팀장이 아닌 팀원: 공개한 팀 합계와 의견만 본다
   function opened(box) {
-    var turn = ++st.turn, team = P.me && P.me.team, out = h('div', null, h('p.g-small', null, '불러오는 중입니다.')); box.replaceChildren(h('h2', null, P.teamName(team) + ' 현황'), h('p.g-small', null, '팀장이나 마스터가 공개한 달의 팀 합계와 의견입니다.'), h('div.g-tools', null, monthBox()), out);
+    var turn = ++st.turn, team = P.me && P.me.team, out = h('div', null, h('p.g-small', null, '불러오는 중입니다.')); box.replaceChildren(h('h2', null, P.teamName(team) + ' 현황'), h('p.g-small', null, '팀장이나 마스터가 공개한 달의 팀 합계와 의견입니다.'), P.faces((P.teams[team] || {}).members || {}), h('div.g-tools', null, monthBox()), out);
     P.read('open/' + team + '/' + st.month).then(function (o) {
       if (turn !== st.turn) return; if (!o) { out.replaceChildren(h('p', null, '이달의 현황은 아직 공개되지 않았습니다.')); return; }
       out.replaceChildren.apply(out, report(JSON.parse(o.sum)).concat([h('div.mp-panel.g-gap', null, h('h3', null, '이달의 의견'), ['lead', 'master'].map(function (k) { return o[k] && h('div.g-quote', null, h('span.g-small', null, k === 'lead' ? '팀장 의견' : '마스터 의견'), h('p', null, o[k])); }), !o.lead && !o.master && h('p.g-small', null, '적은 의견이 없습니다.'))]));

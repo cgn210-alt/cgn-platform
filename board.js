@@ -38,7 +38,7 @@
     found.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var shown = st.more ? found : found.slice(0, 30);
     var ul = h('ul.g-list', null, shown.map(function (r) {
-      var meta = keys.filter(function (k) { return k !== def.title && F[k].type !== 'long' && F[k].type !== 'link' && F[k].type !== 'check' && r[k]; }).map(function (k) { return P.show(r[k], F[k]); }).join(' · ');
+      var meta = keys.filter(function (k) { return k !== def.title && ['long', 'link', 'check', 'photo'].indexOf(F[k].type) < 0 && r[k]; }).map(function (k) { return P.show(r[k], F[k]); }).join(' · ');
       return h('li', null, h('button.g-row', {type: 'button', onclick: function () { edit(id, r.id); }}, h('span.g-title', null, String(r[def.title] || '(제목 없음)'), r._own && h('span.g-lock', null, '마스터만')), h('span.g-small', null, meta)));
     }));
     st.body.replaceChildren(h('div', null, h('p.g-small', null, ['모두 ' + rows.length + '건', found.length < rows.length && '찾은 것 ' + found.length + '건'].concat(sums).filter(Boolean).join(' · ')), counts,
@@ -51,11 +51,22 @@
     var o = {'aria-label': f.label, required: !!f.need};
     if (f.type === 'long') return h('textarea.w-in', Object.assign(o, {rows: 5, maxLength: 5000, value: v || ''}));
     if (f.type === 'check') return h('input', {type: 'checkbox', checked: !!v, 'aria-label': f.label});
+    if (f.type === 'photo') return photo(f, v);
     if (f.type === 'select' || f.type === 'team') {
       var list = f.type === 'team' ? P.sorted(P.teams).filter(function (t) { return !P.teams[t].off || t === v; }) : (f.opts || []).slice(); if (v && list.indexOf(v) < 0) list.push(v);
       var s = h('select.w-in', o, h('option', {value: ''}, '고르기'), list.map(function (x) { return h('option', {value: x}, P.show(x, f)); })); s.value = v || ''; return s;
     }
     return h('input.w-in', Object.assign(o, {type: {date: 'date', number: 'number', link: 'url'}[f.type] || 'text', step: f.type === 'number' ? 'any' : null, maxLength: f.type === 'text' ? 200 : null, value: v == null ? '' : v}));
+  }
+  // 사진은 144×180으로 줄여 항목 안에 함께 저장한다. 얼굴이 가운데에 오도록 위쪽을 살려 자른다
+  function photo(f, v) {
+    var box = h('span.o-photo'), pick = h('input', {type: 'file', accept: 'image/*', 'aria-label': f.label + ' 고르기', onchange: function () {
+      if (!this.files[0]) return; var img = new Image(), url = URL.createObjectURL(this.files[0]);
+      img.onerror = function () { URL.revokeObjectURL(url); P.say('이 파일은 사진으로 열 수 없습니다.', true); };
+      img.onload = function () { var c = h('canvas', {width: 144, height: 180}), w = Math.min(img.width, img.height * .8), t = w * 1.25; c.getContext('2d').drawImage(img, (img.width - w) / 2, 0, w, t, 0, 0, 144, 180); URL.revokeObjectURL(url); set(c.toDataURL('image/jpeg', .82)); }; img.src = url;
+    }});
+    function set(x) { box.value = x || ''; box.replaceChildren.apply(box, [x && h('img', {src: x, alt: '지금 사진'}), pick, x && h('button.w-btn', {type: 'button', onclick: function () { pick.value = ''; set(''); }}, '사진 지우기')].filter(Boolean)); }
+    set(v); return box;
   }
   function valueOf(f, e) { return f.type === 'check' ? e.checked : f.type === 'number' ? (e.value === '' ? '' : Number(e.value)) : e.value.trim(); }
   function modal(title, body) {
@@ -78,7 +89,7 @@
       if (bad) { err.textContent = bad; return; }
       if (was && same(v, n) && (!hide || hide.checked === own)) { P.$('modal').close(); return; }
       send.disabled = true; commit(id, item, was, n, own, hide ? hide.checked : false).then(function (ok) { send.disabled = false; if (ok) P.$('modal').close(); });
-    }}, h('div.g-fields', null, keys.map(function (k) { inp[k] = input(F[k], v[k]); return h('label.' + (F[k].type === 'long' ? 'wide' : F[k].type === 'check' ? 'chk' : 'one'), null, h('span', null, F[k].label + (F[k].need ? ' *' : '')), inp[k]); })),
+    }}, h('div.g-fields', null, keys.map(function (k) { inp[k] = input(F[k], v[k]); return h((F[k].type === 'photo' ? 'div.g-lab.' : 'label.') + (F[k].type === 'long' || F[k].type === 'photo' ? 'wide' : F[k].type === 'check' ? 'chk' : 'one'), null, h('span', null, F[k].label + (F[k].need ? ' *' : '')), inp[k]); })),
       hide && h('label.chk', null, hide, h('span', null, '마스터만 보기(다른 사람에게는 자료가 가지 않습니다)')), err,
       h('div.g-tools', null, send, item && h('button.w-btn', {type: 'button', onclick: function () { if (confirm(P.can(id, 'edit') ? '이 항목을 삭제할까요?' : '이 항목의 삭제를 요청할까요?')) commit(id, item, was, null, own, own).then(function (ok) { if (ok) P.$('modal').close(); }); }}, P.can(id, 'edit') ? '삭제' : '삭제 요청')),
       was && h('p.g-small', null, '마지막 수정 ' + P.stamp(was.at) + ' · ' + who(was.by)));
@@ -87,7 +98,7 @@
       var l = Object.values(s.val() || {}).sort(function (a, b) { return b.at - a.at; }); if (l.length) body.append(h('details.g-log', null, h('summary', null, '바뀐 기록 ' + l.length + '건'), l.map(function (r) { return h('div', null, h('p.g-small', null, P.stamp(r.at) + ' · ' + who(r.by) + (r.ok ? ' · ' + who(r.ok) + ' 승인' : '') + ' · ' + {add: '추가', set: '수정', del: '삭제'}[r.op]), diff(def, r.old, r.now)); })));
     }).catch(function () {});
   }
-  function link(f, v) { return f.type === 'link' && /^https?:\/\//.test(v) ? h('a', {href: v, target: '_blank', rel: 'noopener noreferrer'}, v) : P.show(v, f); }
+  function link(f, v) { return f.type === 'photo' ? h('img.o-shot', {src: v, alt: '사진'}) : f.type === 'link' && /^https?:\/\//.test(v) ? h('a', {href: v, target: '_blank', rel: 'noopener noreferrer'}, v) : P.show(v, f); }
   function same(a, b) { return Object.keys(Object.assign({}, a, b)).every(function (k) { return (a[k] == null ? '' : a[k]) === (b[k] == null ? '' : b[k]); }); }
   function who(mail) { if (!mail) return ''; var n = P.people[P.keyOf(mail)]; return n || String(mail).split('@')[0]; }
   B.who = who;
@@ -147,7 +158,7 @@
       var def = P.boards[id], F = def.fields, ks = P.fieldsOf(def), of = function (t) { return ks.filter(function (k) { return F[k].type === t; }); };
       return P.list(id).map(function (r) {
         return {key: 'x/' + id + '/' + r.id, src: P.srcName(id), board: id, ref: r.id, year: '', dept: of('team').map(function (k) { return P.teamName(r[k]); })[0] || '', title: String(r[def.title] || ''),
-          meta: [def.name].concat(ks.filter(function (k) { return k !== def.title && F[k].type !== 'long' && F[k].type !== 'link' && r[k]; }).map(function (k) { return P.show(r[k], F[k]); })).join(' · '),
+          meta: [def.name].concat(ks.filter(function (k) { return k !== def.title && ['long', 'link', 'photo'].indexOf(F[k].type) < 0 && r[k]; }).map(function (k) { return P.show(r[k], F[k]); })).join(' · '),
           body: of('long').flatMap(function (k) { return String(r[k] || '').split('\n').filter(Boolean); }), days: of('date').filter(function (k) { return r[k]; }).map(function (k) { return [r[k], r[k]]; }), months: []};
       });
     });

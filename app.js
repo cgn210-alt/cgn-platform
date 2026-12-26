@@ -96,7 +96,7 @@
     P.extra = [];
     P.live.forEach(function (b) {
       var d = P.boards[b]; if (d.host && P.live.indexOf(d.host) >= 0) return;
-      if (!views[b]) { if (P.BOARDS[b] && d.kind !== 'items') return; view(b, [h('h2', null, d.name), P.board.panel(b, true)]); P.extra.push(b); }
+      if (!views[b]) { if (P.BOARDS[b] && d.kind !== 'items') return; view(b, P.pages[b] ? P.pages[b].make() : [h('h2', null, d.name), P.board.panel(b, true)]); P.extra.push(b); }
       tabs.push([b, d.name]);
     });
     items.forEach(function (b) { var d = P.boards[b], v = views[d.host && P.live.indexOf(d.host) >= 0 ? d.host : b]; if (P.extra.indexOf(b) < 0 && v && P.can(b, 'propose')) { var p = P.board.panel(b, false), old = v.querySelectorAll(':scope > .g-panel'); if (old.length) old[old.length - 1].after(p); else v.prepend(p); } });
@@ -116,7 +116,7 @@
     var on = {team: P.team.draw, admin: P.admin.draw}; document.querySelectorAll('.mp-tab').forEach(function (b) { if (on[b.dataset.go]) b.addEventListener('click', on[b.dataset.go]); });
     if (P.master) P.admin.draw(); var want = location.hash.slice(2), all = [].slice.call(document.querySelectorAll('.mp-tab')); (all.filter(function (x) { return x.dataset.go === want; })[0] || all[0]).click();
   }
-  var ICON = {team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
+  var ICON = {org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
   function svg(d) { var n = 'http://www.w3.org/2000/svg', s = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
 
   // 팀 이름과 새 팀을 전용 화면에 맞춘다
