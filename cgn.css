@@ -49,7 +49,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--cgn-deep)}
   .mp-tab[aria-selected="true"]::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:3px;background:var(--cgn)}
   .mp-tab #reqn{margin-left:auto}
   .peeking .mp .mp-tabs{top:123px}
-  #cgn-updated{margin-left:216px}
+  #app:not(.hide)~#cgn-updated{margin-left:216px}
 }
 @media (max-width:1100px){.mp-tabs{box-shadow:var(--shadow)}}
 
@@ -78,6 +78,6 @@ button.mp-tile{transition:border-color .15s,box-shadow .15s}
 .gate h1{font-weight:700;letter-spacing:-.02em}.gate .w-btn{min-height:48px;padding:10px 26px;font-size:15px}
 #busy{border:0;box-shadow:none;background:none}
 
-@media (max-width:760px){.top .bar{height:54px;padding:0 14px;gap:10px}.brand{gap:10px}.brand img{height:20px}.brand h1{font-size:15px;padding-left:10px}.bar #me{display:none}.wrap{padding:16px 14px}.gate{margin:10vh 14px 0;padding:36px 22px}}
+@media (max-width:760px){.top .bar{height:54px;padding:0 14px;gap:10px}.brand{gap:10px}.brand img{height:20px}.brand h1{font-size:15px;padding-left:10px}.bar #me{display:none}.wrap{padding:16px 14px}.gate{margin:10vh auto 0;width:calc(100% - 28px);padding:36px 22px}}
 @media (prefers-reduced-motion:reduce){.w-btn,.mp-btn,button.mp-tile{transition:none}}
 @media print{.top,.asof{display:none!important}#app .wrap{margin:0;max-width:none;padding:0}.mp-panel,.mp-card{box-shadow:none}}
