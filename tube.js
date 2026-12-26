@@ -93,16 +93,31 @@
   }
   function videos(v, who) { return h('ol.t-videos', null, v.map(function (x) { return h('li', null, out('https://www.youtube.com/watch?v=' + x[1][0], x[1][1]), h('span.g-small', null, (who ? x[0].name + ' · ' : '') + '조회 ' + full(x[1][3]) + ' · 좋아요 ' + full(x[1][4]) + ' · ' + P.stamp(x[1][2]).slice(5, 10))); })); }
 
+  /* 주별 변화 */
+  function monday(d) { return ago(d, (new Date(iso(d)).getUTCDay() + 6) % 7); }
+  function weekName(m) { var e = ago(m, -6); return m.slice(0, 4) + '년 ' + Number(m.slice(4, 6)) + '/' + Number(m.slice(6)) + '~' + Number(e.slice(4, 6)) + '/' + Number(e.slice(6)); }
+  // 한 주의 값은 그 주까지 마지막으로 모은 값. 늘어난 수는 두 주에 모두 값이 있는 채널끼리만 빼서, 나중에 더한 채널이 한꺼번에 늘어난 것처럼 보이지 않게 한다
+  function byWeek(use) {
+    var W = {}, first = ''; use.forEach(function (c) { Object.keys(days[c.id] || {}).forEach(function (d) { W[monday(d)] = 1; if (!first || d < first) first = d; }); });
+    function last(c, m) { var x = days[c.id] || {}, e = ago(m, -6), d = Object.keys(x).filter(function (y) { return y <= e; }).sort().pop(); return d ? x[d] : null; }
+    var all = Object.keys(W).sort().reverse(); if (!all.length) return '';
+    return [sheet('유튜브 주별 표', '.t-few.t-week', ['기간', '늘어난 조회수', '늘어난 구독자', '늘어난 동영상', '누적 조회수', '구독자', '동영상'], all.map(function (m) {
+      var p = ago(m, 7), t = [0, 0, 0], g = [0, 0, 0]; use.forEach(function (c) { var a = last(c, m), b = W[p] && last(c, p); if (!a) return; [0, 1, 2].forEach(function (i) { t[i] += a[i]; if (b) g[i] += a[i] - b[i]; }); });
+      return [weekName(m)].concat([1, 0, 2].map(function (i) { return W[p] ? more(g[i]) : '-'; }), [1, 0, 2].map(function (i) { return full(t[i]); }));
+    })), h('p.g-small', null, '한 주는 월요일부터 일요일까지이고, 그 주에 마지막으로 모은 값입니다. ' + dot(first) + '부터 모으기 시작했습니다. 유튜브가 구독자 수를 앞의 세 자리만 공개해, 큰 채널은 구독자가 늘어도 바로 보이지 않습니다.')];
+  }
+
   /* 날마다의 변화 */
   function trend(l) {
     var one = l.filter(function (c) { return c.id === st.ch; }), use = one.length ? one : l, x = [], shown;
     for (var i = 1; i < dates.length; i++) { var t = 0, ok = false; use.forEach(function (c) { var m = days[c.id] || {}, a = m[dates[i - 1]], b = m[dates[i]]; if (a && b) { ok = true; t += b[st.what] - a[st.what]; } }); if (ok) x.push([dates[i], t]); }
     shown = x.slice(-st.span); var top = Math.max.apply(null, shown.map(function (d) { return Math.abs(d[1]); }).concat(1));
-    return h('div.mp-panel.g-gap', null, h('h3', null, '날마다 늘어난 ' + WHAT[st.what]),
+    return h('div.mp-panel.g-gap.t-trend', null, h('h3', null, '날마다 늘어난 ' + WHAT[st.what]),
       h('div.g-tools', null, h('div.g-count', {role: 'group', 'aria-label': '볼 값'}, WHAT.map(function (w, i) { return chip(w, i === st.what, function () { st.what = i; draw(); }); })), h('div.g-count', {role: 'group', 'aria-label': '기간'}, [7, 30, 90, 365].map(function (n) { return chip(n === 365 ? '1년' : n + '일', n === st.span, function () { st.span = n; draw(); }); })),
         h('select.w-in', {'aria-label': '채널', onchange: function () { st.ch = this.value; draw(); }}, h('option', {value: ''}, st.group === '전체' ? '모든 채널' : st.group + ' 모두'), l.map(function (c) { return h('option', {value: c.id, selected: c.id === st.ch}, c.name); }))),
       shown.length ? [h('div.scroll.t-chart', {tabIndex: 0, role: 'region', 'aria-label': '날마다 늘어난 ' + WHAT[st.what] + ' 그림'}, shown.map(function (d, i) { return h('div' + (d[1] < 0 ? '.is-down' : ''), {title: dot(d[0]) + ' ' + more(d[1])}, h('span', null, shown.length <= 31 ? (Math.abs(d[1]) >= 1e4 ? (d[1] < 0 ? '-' : '') + big(Math.abs(d[1])) : full(d[1])) : ''), h('i', {style: 'height:' + Math.max(2, Math.abs(d[1]) / top * 130) + 'px'}), h('em', null, shown.length <= 31 || i % 7 === 0 ? Number(d[0].slice(4, 6)) + '.' + Number(d[0].slice(6)) : '')); })), h('p.g-small', null, dot(shown[0][0]) + '부터 ' + dot(shown[shown.length - 1][0]) + '까지 ' + more(sum(shown, function (d) { return d[1]; })))]
-        : h('p.g-small', null, dates.length ? dot(dates[0]) + '부터 모으기 시작했습니다. 이틀 치가 쌓이는 다음 날부터 막대가 나옵니다.' : '아직 모은 수치가 없습니다.'));
+        : h('p.g-small', null, dates.length ? dot(dates[0]) + '부터 모으기 시작했습니다. 이틀 치가 쌓이는 다음 날부터 막대가 나옵니다.' : '아직 모은 수치가 없습니다.'),
+      h('h4', null, '주별 변화 · ' + (one.length ? one[0].name : st.group === '전체' ? '모든 채널' : st.group + ' 모두')), byWeek(use));
   }
 
   /* 채널 표 */
@@ -158,12 +173,12 @@
   // 매일 모은 친구 수를 월요일부터 일요일까지로 묶는다. 한 주의 값은 그 주에 마지막으로 모은 값
   function weeks(l) {
     var W = {};
-    l.forEach(function (c, i) { Object.keys(days[c.id] || {}).sort().forEach(function (d) { var m = ago(d, (new Date(iso(d)).getUTCDay() + 6) % 7), w = W[m] = W[m] || {v: l.map(function () { return null; }), d: d}; w.v[i] = days[c.id][d][0]; if (d > w.d) w.d = d; }); });
-    var all = Object.keys(W).sort().reverse(); if (!all.length) return ''; function md(d) { return Number(d.slice(4, 6)) + '/' + Number(d.slice(6)); }
+    l.forEach(function (c, i) { Object.keys(days[c.id] || {}).sort().forEach(function (d) { var m = monday(d), w = W[m] = W[m] || {v: l.map(function () { return null; }), d: d}; w.v[i] = days[c.id][d][0]; if (d > w.d) w.d = d; }); });
+    var all = Object.keys(W).sort().reverse(); if (!all.length) return '';
     // 빠진 채널이 있는 주는 합계를 내지 않는다
     function total(m) { return W[m] && W[m].v.every(function (x) { return x !== null; }) ? sum(W[m].v, function (x) { return x; }) : null; }
     return [h('h4', null, '주별 친구 수'), sheet('카카오톡채널 주별 친구 수 표', '.t-few.t-week', ['기간', '합계', '앞 주보다'].concat(l.map(function (c) { return c.name; })), all.map(function (m) {
-      var t = total(m), p = total(ago(m, 7)); return [m.slice(0, 4) + '년 ' + md(m) + '~' + md(ago(m, -6)), t === null ? '-' : full(t), t === null || p === null ? '-' : more(t - p)].concat(W[m].v.map(function (x) { return x === null ? '-' : full(x); }));
+      var t = total(m), p = total(ago(m, 7)); return [weekName(m), t === null ? '-' : full(t), t === null || p === null ? '-' : more(t - p)].concat(W[m].v.map(function (x) { return x === null ? '-' : full(x); }));
     })), h('p.g-small', null, '그 주에 마지막으로 모은 값입니다. 맨 위 줄은 ' + dot(W[all[0]].d) + '까지의 값이며, 2026년 12월 27일부터 모으기 시작했습니다.')];
   }
   function kakao() {
