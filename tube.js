@@ -145,9 +145,9 @@
   }
   /* 퐁당 앱 */
   // 매일 모은 앱 설치와 콘텐츠 수를 주별로 묶는다. 어느 하루 못 모은 값은 그 주의 다른 날 값을 쓴다
+  function pack(ds) { var W = {}; Object.keys(ds).sort().forEach(function (d) { var w = W[monday(d)] = W[monday(d)] || []; ds[d].forEach(function (v, i) { if (v != null) w[i] = v; }); }); return W; }
   function appWeeks() {
-    var W = {}; Object.keys(F.days).sort().forEach(function (d) { var w = W[monday(d)] = W[monday(d)] || []; F.days[d].forEach(function (v, i) { if (v != null) w[i] = v; }); });
-    var all = Object.keys(W).sort().reverse(); if (!all.length) return '';
+    var W = pack(F.days), all = Object.keys(W).sort().reverse(); if (!all.length) return '';
     return [h('h4', null, '앱 설치와 콘텐츠 주별 변화'), sheet('퐁당 앱 설치와 콘텐츠 주별 표', '.t-few.t-week', ['기간', '늘어난 설치', '늘어난 영상', '안드로이드 누적 설치', '시리즈', '영화', '영상 전체'], all.map(function (m) {
       var a = W[m], b = W[ago(m, 7)] || []; function num(i) { return a[i] != null ? full(a[i]) : '-'; } function grew(i) { return a[i] != null && b[i] != null ? more(a[i] - b[i]) : '-'; }
       return [weekName(m), grew(0), grew(5), num(0), num(3), num(4), num(5)];
@@ -171,12 +171,19 @@
       h('div.t-ranks', null, list('시리즈 10위', F.rank.v, 0), list('영화 10위', F.rank.m, 1), list('실시간 채널 10위', F.rank.c, 2)));
   }
   /* CGN 라이브앱: 앱 장터에 나오는 수치만 있다 */
+  function liveWeeks(ds) {
+    var W = pack(ds), all = Object.keys(W).sort().reverse(); if (!all.length) return '';
+    return [h('h4', null, '주별 변화'), sheet('CGN 라이브앱 주별 표', '.t-few.t-week', ['기간', '늘어난 설치', '안드로이드 누적 설치', '구글 플레이 평가 수', '앱 스토어 평가 수'], all.map(function (m) {
+      var a = W[m], b = W[ago(m, 7)] || []; function num(i) { return a[i] != null ? full(a[i]) : '-'; }
+      return [weekName(m), a[0] != null && b[0] != null ? more(a[0] - b[0]) : '-', num(0), num(1), num(2)];
+    })), h('p.g-small', null, '한 주는 월요일부터 일요일까지이고, 그 주에 마지막으로 모은 값입니다. ' + dot(Object.keys(ds).sort()[0]) + '부터 모으기 시작했습니다. 아이폰 설치 수는 애플이 공개하지 않습니다.')];
+  }
   function live() {
     var L = F && F.live; if (!L) return ''; var n = L.now, ds = Object.keys(L.days).sort(), last = ds[ds.length - 1], want = ago(last, st.span), b = ds.filter(function (d) { return d <= want; }).pop() || ds[0], x = L.days[last][0], y = L.days[b][0];
     var old = {google: '구글 플레이', apple: '앱 스토어'}, late = Object.keys(old).filter(function (k) { return !L.ok[k] || at - L.ok[k] > DAY; }).map(function (k) { return old[k]; });
     function day(s) { return s ? s.replace(/-/g, '.') : '-'; }
     return h('div.mp-panel.g-gap.t-live', null, h('h3', null, 'CGN 라이브앱'), h('p.g-small', null, '실시간 방송을 보는 앱입니다. ' + P.stamp(F.at) + ' 기준. 하루 이용자와 방송별 시청 수는 공개되지 않아 앱 관리자만 볼 수 있습니다.' + (late.length ? ' 하루 넘게 갱신되지 않은 값: ' + late.join(', ') : '')),
-      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', b !== last && x != null && y != null ? dot(b) + ' 뒤 ' + more(x - y) : '변화는 내일부터 나옵니다'), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('최근 업데이트', day(n.gAt > n.verAt ? n.gAt : n.verAt || n.gAt), '안드로이드 ' + day(n.gAt) + ' · 아이폰 ' + day(n.verAt))));
+      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', b !== last && x != null && y != null ? dot(b) + ' 뒤 ' + more(x - y) : '변화는 내일부터 나옵니다'), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('최근 업데이트', day(n.gAt > n.verAt ? n.gAt : n.verAt || n.gAt), '안드로이드 ' + day(n.gAt) + ' · 아이폰 ' + day(n.verAt))), liveWeeks(L.days));
   }
   /* 카카오톡채널 */
   // 매일 모은 친구 수를 월요일부터 일요일까지로 묶는다. 한 주의 값은 그 주에 마지막으로 모은 값
