@@ -4,7 +4,7 @@
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
   var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], F = null, TV = null, days = {}, dates = [], at = 0, got = 0, busy = false;
   // 인스타그램과 페이스북은 허락 없는 자동 수집을 막으므로 담당자가 적는다. 기록은 items/tube/<계정>-<날짜>에 {f: 팔로워, p: 둘째 값}으로 둔다
-  var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null, webBox = null; // 웹사이트 방문자는 items/tube/web-<연월>에 {f: 방문자, p: 페이지 조회}로 둔다
+  var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null, webBox = null, tvBox = null; // 달마다 적는 값은 items/tube/web-<연월>에 {f: 방문자, p: 페이지 조회}, tv-<연월>에 {f: 시청률, p: 시청자 수, s: 자료 이름}으로 둔다
   P.pages.tube = {make: make, refresh: function () {}, open: load};
   var BY = {s: '구독자', v: '누적 조회수', avg: '최근 영상 평균 조회', rate: '구독자 대비 시청', up: '늘어난 조회'}, WHAT = ['구독자', '조회수', '동영상 수'];
   var OUT = [
@@ -18,7 +18,7 @@
   function read(u) { return fetch(u + '?t=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function hear() {
     if (heard) return; heard = true;
-    P.listen('items/tube', function (v) { N = v || {}; if (snsBox) { var o = snsBox; o.replaceWith(social()); } if (webBox) { var w = webBox; w.replaceWith(site()); } }, function () { heard = false; });
+    P.listen('items/tube', function (v) { N = v || {}; if (snsBox) { var o = snsBox; o.replaceWith(social()); } if (webBox) { var w = webBox; w.replaceWith(site()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } }, function () { heard = false; });
   }
   function load(force) {
     hear();
@@ -202,28 +202,39 @@
     function than(m, x) { var i = ms.indexOf(m), p = ms[i + 1], a = rec('web', m).v[x], b = p && rec('web', p).v[x]; return a != null && b != null ? more(a - b) : '-'; }
     function year(n) { return l.filter(function (x) { return new Date(x[1]).getFullYear() === n; }).length; }
     return webBox = h('div.mp-panel.g-gap.t-web', null, h('h3', null, 'CGN 웹사이트'), h('p.g-small', null, out('https://www.cgnkorea.net/', 'cgnkorea.net'), ' 방문자 수는 공개되지 않아 웹사이트 담당자가 달마다 적습니다. 보도자료는 저절로 모읍니다.' + (W && W.at ? ' ' + P.stamp(W.at) + ' 기준.' + (at - W.at > DAY ? ' 보도자료가 하루 넘게 갱신되지 않았습니다.' : '') : '')),
-      can && h('p', null, h('button.w-btn.on', {type: 'button', 'aria-haspopup': 'dialog', disabled: !N, onclick: function () { visit(); }}, '방문자 적기')),
+      can && h('p', null, h('button.w-btn.on', {type: 'button', 'aria-haspopup': 'dialog', disabled: !N, onclick: function () { visit('web'); }}, '방문자 적기')),
       h('div.g-tiles', null, tile('한 달 방문자', v ? full(v.f) + '명' : '-', v ? mon(z) + ' 한 달' + (ms[1] ? ' · ' + mon(ms[1]) + '보다 ' + than(z, 'f') : '') : '아직 적은 수치가 없습니다'), tile('한 달 페이지 조회', v && v.p != null ? full(v.p) + '회' : '-', v && v.p != null ? '한 사람이 평균 ' + (v.f ? (v.p / v.f).toFixed(1) : '-') + '쪽을 봄' : ''),
         l.length > 0 && tile('올해 낸 보도자료', year(y) + '건', '최근 30일 ' + l.filter(function (x) { return at - x[1] < 30 * DAY; }).length + '건'), l.length > 0 && tile('마지막 보도자료', P.stamp(l[0][1]).slice(0, 10), Math.max(0, Math.floor((at - l[0][1]) / DAY)) + '일 전')),
       ms.length > 0 && h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '웹사이트 방문자 기록 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['달', '방문자', '앞 기록보다', '페이지 조회', '앞 기록보다'].concat(can ? '고치기' : []).map(function (t) { return h('th', {scope: 'col'}, t); }))),
-        h('tbody', null, ms.slice(0, 13).map(function (m) { var o = rec('web', m).v; return h('tr', null, h('th', {scope: 'row'}, mon(m)), h('td', null, full(o.f)), h('td', null, than(m, 'f')), h('td', null, o.p != null ? full(o.p) : '-'), h('td', null, than(m, 'p')), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': mon(m) + ' 방문자 고치기', onclick: function () { visit(m); }}, '고치기'))); })))),
+        h('tbody', null, ms.slice(0, 13).map(function (m) { var o = rec('web', m).v; return h('tr', null, h('th', {scope: 'row'}, mon(m)), h('td', null, full(o.f)), h('td', null, than(m, 'f')), h('td', null, o.p != null ? full(o.p) : '-'), h('td', null, than(m, 'p')), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': mon(m) + ' 방문자 고치기', onclick: function () { visit('web', m); }}, '고치기'))); })))),
       l.length > 0 && h('h4', null, '최근 보도자료'), l.length > 0 && h('ol.t-videos', null, l.slice(0, 5).map(function (x) { return h('li', null, out('https://www.cgnkorea.net/news/press/' + x[0], x[2]), h('span.g-small', null, P.stamp(x[1]).slice(0, 10))); })));
   }
-  // 끝난 달만 적는다. 이번 달은 아직 덜 쌓여 견줄 수 없다
-  function visit(first) {
-    var opts = [], d = new Date(), err = h('p.g-err', {role: 'alert'}), send = h('button.w-btn.on', {type: 'submit'}, '저장'), del = h('button.w-btn.is-del', {type: 'button', onclick: wipe}, '이 달 지우기'); d.setDate(1);
+  // 달마다 적는 창. 끝난 달만 적는다. 이번 달은 아직 덜 쌓여 견줄 수 없다
+  var MONTH = {
+    web: {title: '웹사이트 방문자 적기', what: '방문자 수', hint: '구글 애널리틱스에서 기간을 그 달 1일부터 마지막 날까지로 고른 뒤, 활성 사용자와 조회수를 그대로 적습니다.', f: '방문자 (활성 사용자)', p: '페이지 조회 (선택)',
+      like: /^\d{1,10}$/, bad: '숫자만 적어 주세요. 1.2만은 12000으로 적습니다.', check: function (v) { return v.p != null && v.p < v.f ? '페이지 조회가 방문자보다 적습니다. 두 칸이 바뀌지 않았는지 확인해 주세요.' : ''; }},
+    tv: {title: '시청률 적기', what: '시청률', hint: '받은 자료에 나온 한 달 평균 시청률을 그대로 적습니다. 자료마다 조사 기준이 달라, 같은 자료로 이어서 적어야 견줄 수 있습니다.', f: '시청률 (%)', p: '시청자 수 (선택)', s: '자료 이름과 기준', eg: '예: 닐슨코리아, 전국 유료방송 가입가구',
+      like: /^\d{1,2}(\.\d{1,4})?$/, bad: '시청률은 0.012처럼 숫자만, 소수점 아래 넷째 자리까지 적어 주세요.', odd: function (v) { return v.f >= 1 ? '시청률이 ' + v.f + '%입니다. 0.' + String(v.f).replace('.', '') + '%처럼 소수점이 빠지지 않았는지 확인해 주세요.' : ''; }}
+  };
+  function visit(kind, first) {
+    var c = MONTH[kind], opts = [], d = new Date(), err = h('p.g-err', {role: 'alert'}), send = h('button.w-btn.on', {type: 'submit'}, '저장'), del = h('button.w-btn.is-del', {type: 'button', onclick: wipe}, '이 달 지우기'); d.setDate(1);
     for (var i = 0; i < 36; i++) { d.setMonth(d.getMonth() - 1); opts.push(d.getFullYear() + P.two(d.getMonth() + 1)); } if (first && opts.indexOf(first) < 0) opts.push(first);
-    var pick = h('select.w-in', {onchange: fill}, opts.map(function (m) { return h('option', {value: m}, m.slice(0, 4) + '년 ' + Number(m.slice(4)) + '월' + (rec('web', m) ? ' (적음)' : '')); })), f = num(), p = num(); if (first) pick.value = first;
-    function num() { return h('input.w-in', {type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 13}); }
-    function fill() { var o = rec('web', pick.value); f.value = o ? full(o.v.f) : ''; p.value = o && o.v.p != null ? full(o.v.p) : ''; del.style.display = o ? '' : 'none'; err.textContent = ''; }
-    function store(now, text) { var m = pick.value, o = rec('web', m); send.disabled = del.disabled = true; P.done(P.write(P.board.apply('tube', 'web-' + m, o && o.v, now, false, false, P.mail)), mon(m) + text).then(function (ok) { send.disabled = del.disabled = false; if (ok) P.$('modal').close(); }); }
-    function wipe() { P.ask(mon(pick.value) + ' 방문자 수를 지울까요?', '이 달에 적은 방문자와 페이지 조회가 함께 지워집니다.', '지우기', true).then(function (yes) { if (yes) store(null, ' 수치를 지웠습니다.'); }); }
-    function save(e) {
-      e.preventDefault(); var a = f.value.replace(/[,\s]/g, ''), b = p.value.replace(/[,\s]/g, ''), v = {}; if (!a) { err.textContent = '방문자 수를 적어 주세요.'; return; }
-      if (!/^\d{1,10}$/.test(a) || (b && !/^\d{1,10}$/.test(b))) { err.textContent = '숫자만 적어 주세요. 1.2만은 12000으로 적습니다.'; return; } v.f = Number(a); if (b) v.p = Number(b);
-      if (b && v.p < v.f) { err.textContent = '페이지 조회가 방문자보다 적습니다. 두 칸이 바뀌지 않았는지 확인해 주세요.'; return; } store(v, ' 수치를 저장했습니다.');
+    var pick = h('select.w-in', {onchange: fill}, opts.map(function (m) { return h('option', {value: m}, m.slice(0, 4) + '년 ' + Number(m.slice(4)) + '월' + (rec(kind, m) ? ' (적음)' : '')); })), f = num(), p = num(), s = c.s && h('input.w-in', {type: 'text', maxLength: 60, placeholder: c.eg}); if (first) pick.value = first;
+    function num() { return h('input.w-in', {type: 'text', inputMode: 'decimal', autocomplete: 'off', maxLength: 13}); }
+    function fill() {
+      var o = rec(kind, pick.value), last = daysOf(kind).pop(); f.value = o ? (kind === 'tv' ? String(o.v.f) : full(o.v.f)) : ''; p.value = o && o.v.p != null ? full(o.v.p) : ''; del.style.display = o ? '' : 'none'; err.textContent = '';
+      if (s) s.value = o ? o.v.s || '' : last ? rec(kind, last).v.s || '' : '';
     }
-    fill(); P.board.modal('웹사이트 방문자 적기', h('form.g-form', {onsubmit: save, noValidate: true}, h('p.g-small', null, '구글 애널리틱스에서 기간을 그 달 1일부터 마지막 날까지로 고른 뒤, 활성 사용자와 조회수를 그대로 적습니다.'), h('label.g-lab', null, h('span', null, '달'), pick), h('div.g-fields.t-visit', null, h('label.one', null, h('span', null, '방문자 (활성 사용자)'), f), h('label.one', null, h('span', null, '페이지 조회 (선택)'), p)), err,
+    function store(now, text) { var m = pick.value, o = rec(kind, m); send.disabled = del.disabled = true; P.done(P.write(P.board.apply('tube', kind + '-' + m, o && o.v, now, false, false, P.mail)), mon(m) + text).then(function (ok) { send.disabled = del.disabled = false; if (ok) P.$('modal').close(); }); }
+    function wipe() { P.ask(mon(pick.value) + ' ' + c.what + (kind === 'tv' ? '을' : '를') + ' 지울까요?', '이 달에 적은 값이 모두 지워집니다.', '지우기', true).then(function (yes) { if (yes) store(null, ' 수치를 지웠습니다.'); }); }
+    function save(e) {
+      e.preventDefault(); var a = f.value.replace(/[,%\s]/g, ''), b = p.value.replace(/[,\s]/g, ''), v = {}; if (!a) { err.textContent = c.what + (kind === 'tv' ? '을' : '를') + ' 적어 주세요.'; return; }
+      if (!c.like.test(a)) { err.textContent = c.bad; return; } if (b && !/^\d{1,10}$/.test(b)) { err.textContent = MONTH.web.bad; return; } v.f = Number(a); if (b) v.p = Number(b);
+      if (s) { v.s = s.value.trim(); if (!v.s) { err.textContent = '자료 이름과 기준을 적어 주세요. 기준이 다른 값끼리 견주지 않으려면 필요합니다.'; return; } }
+      var no = c.check && c.check(v), odd = c.odd && c.odd(v); if (no) { err.textContent = no; return; }
+      (odd ? P.ask('숫자가 맞나요?', odd, '맞습니다') : Promise.resolve(true)).then(function (yes) { if (yes) store(v, ' 수치를 저장했습니다.'); });
+    }
+    fill(); P.board.modal(c.title, h('form.g-form', {onsubmit: save, noValidate: true}, h('p.g-small', null, c.hint), h('label.g-lab', null, h('span', null, '달'), pick), h('div.g-fields.t-visit', null, h('label.one', null, h('span', null, c.f), f), h('label.one', null, h('span', null, c.p), p), s && h('label.wide', null, h('span', null, c.s), s)), err,
       h('div.g-foot', null, del, h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '취소'), send)), {sub: '끝난 달만 적습니다. 한 달에 하나만 남습니다.'});
   }
   /* IPTV·케이블: 정부가 반기마다 발표하는 가입자 수. 발표가 나오면 tv.json을 고친다 */
@@ -232,11 +243,20 @@
     function add(l, i) { return sum(l, function (x) { return x.now[i]; }); }
     function kind(k) { return use.filter(function (x) { return x.kind === k; }); }
     function sub(l) { return b ? b.name + '보다 ' + more(add(l, 0) - add(l, 1)) : ''; }
-    return h('div.mp-panel.g-gap.t-tv', null, h('h3', null, 'IPTV·케이블 방송'), h('p.g-small', null, 'CGN 채널이 나오는 방송사의 가입자 수로, CGN을 실제로 본 사람 수가 아닙니다. 시청률은 공개된 자료에서 찾지 못했습니다. 방송미디어통신위원회 ' + a.name + ' 자료(' + a.told + ' 발표, 6개월 평균)이며 반기마다 새로 나옵니다.'),
+    return tvBox = h('div.mp-panel.g-gap.t-tv', null, h('h3', null, 'IPTV·케이블 방송'), h('p.g-small', null, 'CGN 채널이 나오는 방송사의 가입자 수로, CGN을 실제로 본 사람 수가 아닙니다. 방송미디어통신위원회 ' + a.name + ' 자료(' + a.told + ' 발표, 6개월 평균)이며 반기마다 새로 나옵니다.'),
       h('div.g-tiles', null, tile('CGN이 나오는 ' + use.length + '곳 가입자', big(add(use, 0)) + '명', sub(use)), tile('IPTV ' + kind('IPTV').length + '곳', big(add(kind('IPTV'), 0)) + '명', sub(kind('IPTV'))), tile('케이블 ' + kind('케이블').length + '곳', big(add(kind('케이블'), 0)) + '명', sub(kind('케이블'))), tile('전체 유료방송 가운데', (add(use, 0) / a.all * 100).toFixed(1) + '%', '전체 가입자 ' + big(a.all) + '명')),
       h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': 'IPTV·케이블 가입자 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['방송사', 'CGN 번호', '가입자', '앞 반기보다', '전체 가운데'].map(function (t) { return h('th', {scope: 'col'}, t); }))),
         h('tbody', null, TV.rows.map(function (x) { return h('tr', null, h('th', {scope: 'row'}, x.name, h('span.g-small.t-kind', null, x.kind + (x.part ? ' · CGN은 ' + x.part + '만' : ''))), h('td', null, x.no), h('td', null, full(x.now[0])), h('td', null, x.now[1] != null ? more(x.now[0] - x.now[1]) : '-'), h('td', null, (x.now[0] / a.all * 100).toFixed(1) + '%')); })))),
-      h('p.g-small', null, (cut.length ? cut.map(function (x) { return x.name; }).join(', ') + '은 일부 지역에서만 CGN이 나와 합계에서 뺐습니다. ' : '') + '한 집이 여러 대를 쓰면 여러 번 세고, 요금제에 따라 CGN이 빠져 있을 수 있습니다. 출처: ', a.src.concat(b ? b.src : []).map(function (s, i) { return [i ? ', ' : '', out(s[1], s[0])]; })));
+      h('p.g-small', null, (cut.length ? cut.map(function (x) { return x.name; }).join(', ') + '은 일부 지역에서만 CGN이 나와 합계에서 뺐습니다. ' : '') + '한 집이 여러 대를 쓰면 여러 번 세고, 요금제에 따라 CGN이 빠져 있을 수 있습니다. 출처: ', a.src.concat(b ? b.src : []).map(function (s, i) { return [i ? ', ' : '', out(s[1], s[0])]; })), rating());
+  }
+  // 시청률은 공개되지 않아 담당자가 받은 자료를 달마다 적는다
+  function rating() {
+    var can = P.can('tube', 'edit'), ms = daysOf('tv').reverse();
+    function step(m) { var n = ms[ms.indexOf(m) + 1], a = rec('tv', m).v, b = n && rec('tv', n).v; if (!b) return '-'; if (a.s !== b.s) return '자료가 다름'; var x = Number((a.f - b.f).toFixed(4)); return (x > 0 ? '+' : '') + x + '%p'; }
+    return [h('h4', null, '시청률'), h('p.g-small', null, '시청률은 공개되지 않아 담당자가 받은 자료를 달마다 적습니다.'), can && h('p', null, h('button.w-btn.on', {type: 'button', 'aria-haspopup': 'dialog', disabled: !N, onclick: function () { visit('tv'); }}, '시청률 적기')),
+      ms.length ? h('div.scroll', {tabIndex: 0, role: 'region', 'aria-label': '시청률 기록 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['달', '시청률', '앞 기록보다', '시청자 수', '자료'].concat(can ? '고치기' : []).map(function (t) { return h('th', {scope: 'col'}, t); }))),
+        h('tbody', null, ms.slice(0, 13).map(function (m) { var o = rec('tv', m).v; return h('tr', null, h('th', {scope: 'row'}, mon(m)), h('td', null, o.f + '%'), h('td', null, step(m)), h('td', null, o.p != null ? full(o.p) : '-'), h('td.t-src', null, o.s || '-'), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': mon(m) + ' 시청률 고치기', onclick: function () { visit('tv', m); }}, '고치기'))); }))))
+        : h('p', null, N ? '아직 적은 시청률이 없습니다.' : '기록을 불러오는 중입니다.')];
   }
   function notes() {
     return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));
