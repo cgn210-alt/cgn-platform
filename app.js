@@ -56,9 +56,9 @@
         show('app'); draw(plan, items);
         // 다른 사람이 고친 것과 승인한 것이 바로 보이도록 계속 듣는다
         items.forEach(function (b) { follow('items/' + b, P.items, b); if (P.master) follow('private/' + b, P.secret, b); });
-        P.listen('worklog/' + P.key, function (w) { w = w || {}; P.raw.worklog = docs(w.days); P.raw.worknow = docs(w.state); P.run.touch(['worklog', 'worknow']); });
+        log(P.key);
         P.listen('requests' + (P.master ? '' : '/' + P.key), P.board.requests);
-        P.listen('teams', function (t) { P.teams = t || {}; if (P.master) { Object.keys(P.teams).forEach(function (k) { Object.assign(P.people, P.teams[k].members || {}); }); P.admin.draw(); } });
+        P.listen('teams', function (t) { P.teams = t || {}; if (P.master) { Object.keys(P.teams).forEach(function (k) { Object.assign(P.people, P.teams[k].members || {}); }); P.admin.draw(); whose(); } });
         if (P.master) { P.listen('boards', function (b) { if (b) { P.boards = b; P.admin.draw(); } }); P.admin.start(); }
         P.listen('meta/defAt', function (t) { if (t && t !== P.meta.defAt) $('newer').classList.remove('hide'); });
         var made = P.meta.made, last = P.meta.updatedAt; $('asof').textContent = made ? '보기 게시판 자료 기준 ' + P.stamp(made) : P.master ? '아직 올린 자료가 없습니다. 관리 › 자료에서 올려 주세요.' : '아직 올린 자료가 없습니다.'; if (last && window.cgnUpdated) cgnUpdated(last);
@@ -73,6 +73,20 @@
       if (!r[1]) m.teams = P.TEAMS; if (r[2] !== P.SCHEMA) m['meta/schema'] = P.SCHEMA;
       return Object.keys(m).length ? P.write(m) : null;
     });
+  }
+  // 업무일지를 듣는다. 마스터는 구성원을 골라 그 사람의 일지를 읽을 수 있고, 그동안에는 적거나 고칠 수 없다
+  var logOff = null;
+  function log(key) {
+    if (logOff) logOff(); P.logOf = key === P.key ? '' : key; P.raw.worklog = []; P.raw.worknow = []; P.run.touch(['worklog', 'worknow']);
+    var r = P.ref('worklog/' + key), v = $('worklog'), cb = r.on('value', function (s) { var w = s.val() || {}; P.raw.worklog = docs(w.days); P.raw.worknow = P.logOf ? [] : docs(w.state); v.classList.toggle('is-empty', !P.raw.worklog.length); P.run.touch(['worklog', 'worknow']); }, function () { if (P.logOf) P.say('업무일지를 불러오지 못했습니다.', true); });
+    logOff = function () { r.off('value', cb); }; if (!log.on) { log.on = true; P.off.push(function () { logOff(); }); }
+    v.classList.toggle('is-reading', !!P.logOf); v.querySelector('h2').textContent = P.logOf ? (P.people[key] || '구성원') + ' 업무일지' : '내 업무일지'; v.querySelector('.g-mine').classList.toggle('hide', !!P.logOf); v.querySelector('.g-other').classList.toggle('hide', !P.logOf); whose();
+  }
+  function whose() {
+    var box = $('logwho'); if (!box) return; var got = [], now = P.logOf || P.key;
+    function row(name, keys) { got = got.concat(keys); return keys.length > 0 && h('div', null, h('span.g-small', null, name), h('div.g-count', null, keys.map(function (k) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(k === now), onclick: function () { if (k !== (P.logOf || P.key)) log(k); }}, k === P.key ? '내 일지' : P.people[k] || k); }))); }
+    function names(o) { return Object.keys(o).filter(function (k) { return k !== P.key; }).sort(function (a, b) { return (P.people[a] || a).localeCompare(P.people[b] || b, 'ko'); }); }
+    box.replaceChildren.apply(box, [row('나', [P.key])].concat(P.sorted(P.teams).map(function (t) { return row(P.teams[t].name, names(P.teams[t].members || {})); }), row('팀 없음', names(P.people).filter(function (k) { return got.indexOf(k) < 0 && !P.sorted(P.teams).some(function (t) { return (P.teams[t].members || {})[k]; }); }))).filter(Boolean));
   }
   function docs(o) { return Object.keys(o || {}).map(function (k) { return Object.assign({}, o[k], {id: k}); }); }
   function follow(path, into, b) { var was = JSON.stringify(into[b]); P.listen(path, function (v) { v = v || {}; var now = JSON.stringify(v); if (now === was) return; was = now; into[b] = v; P.changed(b); if (b === 'board') tasks(); }, function () {}); }
@@ -110,10 +124,14 @@
     })); nav.style.setProperty('--tabs', tabs.length > 10 ? Math.ceil(tabs.length / 2) : tabs.length);
     window.XSRC = P.extra.map(P.srcName);
     page.querySelector('.g-who').textContent = P.master ? '이 일지는 본인에게만 보입니다.' : '이 일지는 본인과 소속 팀장, 마스터만 볼 수 있습니다.';
+    var wl = page.querySelector('#worklog'), lead = page.querySelector('.g-who').parentElement; lead.classList.add('g-mine'); lead.after(h('p.mp-small.g-other.hide', null, '읽기만 할 수 있습니다. 업무를 돕고 나누는 데에만 써 주세요.'));
+    if (P.master) wl.querySelector('.mp-headrow').after(h('div.mp-panel.g-whose', {id: 'logwho', role: 'group', 'aria-label': '누구의 일지를 볼지 고르기'}));
+    // 남의 기록을 누를 때 수정 화면이 열리지 않게 한다
+    wl.addEventListener('click', function (e) { if (P.logOf && e.target.closest('.wl-line button,#log-list .mp-link')) { e.stopPropagation(); e.preventDefault(); } }, true);
     items.forEach(function (b) { Object.keys(P.RICH).forEach(function (k) { if (P.RICH[k].from === b) P.raw[k] = P.RICH[k].make(P.list(b)); }); });
     $('page').replaceChildren(page); tasks();
     document.body.append(h('script', {textContent: $('code').textContent}));
-    var on = {team: P.team.draw, admin: P.admin.draw}; document.querySelectorAll('.mp-tab').forEach(function (b) { if (on[b.dataset.go]) b.addEventListener('click', on[b.dataset.go]); });
+    var on = {team: P.team.draw, admin: P.admin.draw}; document.querySelectorAll('.mp-tab').forEach(function (b) { if (on[b.dataset.go]) b.addEventListener('click', on[b.dataset.go]); if (P.master) b.addEventListener('click', function () { if (b.dataset.go !== 'worklog' && P.logOf) log(P.key); else if (b.dataset.go === 'worklog') whose(); }); });
     if (P.master) P.admin.draw(); var want = location.hash.slice(2), all = [].slice.call(document.querySelectorAll('.mp-tab')); (all.filter(function (x) { return x.dataset.go === want; })[0] || all[0]).click();
   }
   var ICON = {org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};

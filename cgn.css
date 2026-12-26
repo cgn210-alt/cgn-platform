@@ -68,7 +68,7 @@ button.mp-tile{transition:border-color .15s,box-shadow .15s}
 .g-table thead th{background:#f9fafb}.g-perm th:first-child{background:#fff}.g-peek{margin-top:6px;padding:3px 10px;font-size:12px}.g-row:hover{background:var(--cgn-soft)}
 #adminbox .scroll{background:#fff;border:1px solid var(--color-border-line);border-radius:14px;box-shadow:var(--shadow)}
 .mp .mp-total,.mp-delta b,.mp-cat b,.mp-map b,.wl-clock,.st-year>h3,.wl-head h2{font-weight:700}
-#modal{border-radius:18px;box-shadow:0 24px 64px rgba(23,28,38,.22)}#modal::backdrop{background:rgba(23,28,38,.45)}
+
 #toast{background:#1c212b;border-radius:12px;box-shadow:0 8px 28px rgba(23,28,38,.25)}
 #newer{border-color:var(--cgn-line);background:var(--cgn-soft)}
 
@@ -136,3 +136,34 @@ button.mp-tile{transition:border-color .15s,box-shadow .15s}
 .o-tel{display:grid;grid-template-columns:minmax(0,1fr) 62px 112px 112px;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--color-border-line);font-size:13px;font-variant-numeric:tabular-nums}.o-telhead{border-top:0;padding:4px 0;font-size:12px;color:var(--color-fg-muted)}.o-tel>span:first-child{display:grid;gap:1px;justify-items:start}.o-tel a{color:inherit;text-decoration:none}.o-tel a:hover{color:var(--cgn-deep);text-decoration:underline}.o-ext{font-weight:600}
 .o-photo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.o-photo img,.g-dl .o-shot{width:72px;height:90px;object-fit:cover;border-radius:9px}
 @media (max-width:560px){.o-tel{grid-template-columns:minmax(0,1fr) auto}.o-telhead{display:none}.o-tel>span:first-child{grid-row:1/4}.o-tel>span:not(:first-child){grid-column:2;text-align:right}.o-ext:not(:empty)::before{content:"내선 ";font-weight:400;color:var(--color-fg-muted)}.o-tel a{display:inline-block;padding:3px 0}.o-cards{grid-template-columns:minmax(0,1fr)}.o-fill{grid-template-columns:50px auto}}
+
+/* 창: 고치기, 자세히 보기, 되묻기. 머리와 아래 단추는 늘 보이고 가운데만 움직인다 */
+#modal,.g-ask{padding:0;border:0;border-top:4px solid var(--cgn);border-radius:16px;background:#fff;color:var(--color-fg);box-shadow:0 24px 64px rgba(23,28,38,.24);outline:none}
+#modal::backdrop,.g-ask::backdrop{background:rgba(23,28,38,.45)}
+#modal{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overscroll-behavior:contain}#modal.is-wide{width:min(920px,calc(100vw - 24px))}
+.g-mtop{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 16px 14px 24px;background:#fff;border-bottom:1px solid var(--color-border-line)}
+#modal .g-mtop h2,.g-ask h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.35;overflow-wrap:anywhere}.g-mtop p{margin:3px 0 0}
+.g-x{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:none;color:var(--color-fg-muted);font:400 24px/1 inherit;font-size:24px;line-height:1;cursor:pointer}.g-x:hover{background:var(--cgn-soft);color:var(--cgn-deep)}.g-x:focus-visible{outline:2px solid var(--cgn-deep)}
+.g-mbody{padding:18px 24px 0}.g-mbody::after{content:"";display:block;height:20px}.g-mbody:has(.g-foot)::after{display:none}
+.g-foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin:20px -24px 0;padding:14px 24px;background:#fafbfc;border-top:1px solid var(--color-border-line)}
+.g-foot .w-btn{min-width:76px}.g-foot .is-del,.g-foot>.g-small{margin-right:auto}.g-foot .is-del{color:var(--color-bad)}.g-foot .is-del:hover:not(:disabled){border-color:var(--color-bad);color:var(--color-bad);background:#fdf3f2}
+.w-btn.on.is-bad,.w-btn.on.is-bad:hover:not(:disabled){background:var(--color-bad);border-color:var(--color-bad);color:#fff;box-shadow:none}
+.g-ask{width:min(420px,calc(100vw - 32px))}.g-ask h2{padding:22px 24px 0}.g-ask p{margin:8px 24px 0;color:var(--color-fg-muted);word-break:keep-all;overflow-wrap:anywhere}.g-ask .g-foot{position:static;margin:22px 0 0}
+#modal .g-fields{margin:0 0 14px;gap:14px 16px}#modal .g-fields label,#modal .g-fields .g-lab{gap:6px;font-weight:600;color:#4b5463}#modal .g-fields .w-in{min-height:42px;font-weight:400}#modal .w-in:focus{border-color:var(--cgn);outline:3px solid var(--cgn-line);outline-offset:0}
+#modal .g-perms{margin:0}#modal .g-perms>li:first-child{border-top:0}#modal .g-perms>li{grid-template-columns:minmax(110px,1fr) minmax(0,416px);padding:8px 0}
+#modal .g-log{margin-top:12px;padding:10px 14px;background:#fafbfc;border:1px solid var(--color-border-line);border-radius:10px}
+input[type=file]{font:inherit;font-size:13px;color:var(--color-fg-muted);max-width:100%}input[type=file]::file-selector-button{font:inherit;font-weight:600;margin-right:10px;padding:8px 14px;border:1px solid #d8dde4;border-radius:10px;background:#fff;color:var(--color-fg);cursor:pointer}input[type=file]::file-selector-button:hover{border-color:var(--cgn);color:var(--cgn-deep)}
+/* 고르기 목록. 지원하지 않는 브라우저에서는 기본 목록이 나온다 */
+@supports (appearance:base-select){
+#app select,#app select::picker(select),#modal select,#modal select::picker(select){appearance:base-select}
+#app select,#modal select{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:7px 12px;cursor:pointer}#app select:hover:not(:disabled),#modal select:hover:not(:disabled){border-color:var(--cgn)}
+#app select::picker-icon,#modal select::picker-icon{content:"";flex:none;width:7px;height:7px;margin:-4px 2px 0 0;border:solid var(--color-fg-muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#app select::picker(select),#modal select::picker(select){margin:4px 0;padding:6px;max-height:320px;background:#fff;color:var(--color-fg);border:1px solid var(--color-border-line);border-radius:12px;box-shadow:0 12px 32px rgba(23,28,38,.16)}
+#app option,#modal option{min-height:36px;padding:7px 10px;border-radius:8px;font-size:14px;font-weight:400;cursor:pointer}#app option:hover,#app option:focus,#modal option:hover,#modal option:focus{background:#f1f3f6;outline:none}
+#app option:checked,#modal option:checked{background:var(--cgn-soft);color:var(--cgn-dark);font-weight:700}#app option::checkmark,#modal option::checkmark{order:1;margin-left:auto;color:var(--cgn-deep)}
+#app optgroup{font-size:12px;font-weight:600;color:var(--color-fg-muted)}
+}
+/* 업무일지: 마스터가 고른 구성원의 일지는 읽기만 한다 */
+.g-whose{display:grid;gap:8px;margin-bottom:16px}.g-whose>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center}.g-whose .g-count{margin:0}.g-whose .g-chip{padding:6px 14px;font-size:13px}
+#worklog.is-reading #log-write,#worklog.is-reading #log-list .mp-link,#worklog.is-reading.is-empty #log-findings{display:none}#worklog.is-reading .wl-line button{cursor:default}
+@media (max-width:560px){.g-mtop{padding:14px 10px 12px 16px}.g-mbody{padding:14px 16px 0}.g-foot{margin:16px -16px 0;padding:12px 16px}.g-foot .w-btn{flex:1}.g-foot .is-del{flex:0 0 auto}#modal .g-fields{grid-template-columns:minmax(0,1fr)}#modal .g-perms>li{grid-template-columns:minmax(0,1fr)}.g-whose>div{grid-template-columns:minmax(0,1fr);gap:4px}}

@@ -26,6 +26,14 @@
   P.listen = function (path, fn, bad) { var r = P.ref(path), cb = r.on('value', function (s) { fn(s.val()); }, bad); P.off.push(function () { r.off('value', cb); }); };
   P.say = function (text, bad) { var m = P.$('toast'); m.textContent = text; m.classList.toggle('bad', !!bad); m.classList.remove('hide'); clearTimeout(P.sayT); P.sayT = setTimeout(function () { m.classList.add('hide'); }, bad ? 9000 : 5000); };
   P.done = function (p, text) { return p.then(function () { if (text) P.say(text); return true; }, function (e) { P.say('저장하지 못했습니다: ' + (/permission/i.test(e.code + e.message) ? '권한이 없거나 그 사이 권한이 바뀌었습니다.' : e.message), true); return false; }); };
+  // 되묻는 창. 브라우저의 기본 창 대신 앱과 같은 모양으로 띄운다
+  P.ask = function (title, text, ok, bad) {
+    return new Promise(function (done) {
+      function end(yes) { if (d.open) d.close(); d.remove(); done(yes); }
+      var d = P.h('dialog.g-ask', {role: 'alertdialog', 'aria-label': title}, P.h('h2', null, title), text && P.h('p', null, text), P.h('div.g-foot', null, P.h('button.w-btn', {type: 'button', onclick: function () { end(false); }}, '취소'), P.h('button.w-btn.on.is-ok' + (bad ? '.is-bad' : ''), {type: 'button', onclick: function () { end(true); }}, ok)));
+      d.addEventListener('close', function () { end(false); }); document.body.append(d); d.showModal();
+    });
+  };
   P.can = function (board, need) {
     var l = P.master ? 'edit' : (P.me && P.me.perms && P.me.perms[board]) || 'none', o = ['none', 'view', 'propose', 'edit']; return o.indexOf(l) >= o.indexOf(need);
   };
@@ -87,7 +95,8 @@
       doc: function (path) {
         var m = path.match(/^data\/users\/me\/worklog\/(days|state)\/([\w-]+)$/), at = m && 'worklog/' + P.key + '/' + m[1] + '/' + m[2];
         function no() { return Promise.reject(new Error('여기에서는 저장하지 않습니다.')); }
-        return m ? {set: function (r) { return P.ref(at).set(r); }, delete: function () { return P.ref(at).remove(); }, update: no} : {set: no, delete: no, update: no};
+        // 다른 사람의 일지를 보는 동안에는 저장을 막아, 그 기록이 내 일지에 섞이지 않게 한다
+        return m && !P.logOf ? {set: function (r) { return P.ref(at).set(r); }, delete: function () { return P.ref(at).remove(); }, update: no} : {set: no, delete: no, update: no};
       },
       collection: function () { return {add: function () { return Promise.reject(new Error('여기에서는 저장하지 않습니다.')); }}; }
     };

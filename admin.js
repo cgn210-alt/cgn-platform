@@ -55,9 +55,12 @@
         return h('li', null, field(d.name, d.name + ' 이름', function (v, e) { if (!v || taken(v, t)) { e.value = d.name; return P.say(v ? '같은 이름의 직책이 있습니다.' : '직책 이름을 적어 주세요.', true); } var m = {}; if (t !== 'member') { addRole(m, v); who.forEach(function (k) { m['users/' + k + '/title'] = t; toOrg(m, users[k].name, users[k].team, v); }); } put(t, 'name', v, m); }, {maxLength: 20}),
           h('label.chk', null, h('input', {type: 'checkbox', checked: !!d.look, disabled: base, 'aria-label': d.name + ' 팀 업무일지 보기', onchange: function () { var on = this.checked, m = {}; who.forEach(function (k) { if (users[k].team) { m['teams/' + users[k].team + '/leads/' + k] = on ? true : null; m['users/' + k + '/title'] = t; } }); put(t, 'look', on || null, m); }}), h('span', null, '팀 업무일지 보기')), h('span.g-small', null, who.length + '명'),
           h('button.w-btn', {type: 'button', disabled: !i, 'aria-label': d.name + ' 위로', onclick: function () { var l = ids.slice(), c = copy(); l.splice(i - 1, 0, l.splice(i, 1)[0]); l.forEach(function (x, n) { c[x].order = n + 1; }); putTitles(c, {}, '순서를 바꾸었습니다.'); }}, '↑'),
-          !base && h('button.w-btn', {type: 'button', disabled: who.length > 0, title: who.length ? '이 직책을 쓰는 사람이 있습니다.' : null, 'aria-label': d.name + ' 삭제', onclick: function () { if (!confirm(d.name + ' 직책을 삭제할까요?')) return; var c = copy(); delete c[t]; putTitles(c, {}, '삭제했습니다.'); }}, '삭제'));
+          !base && h('button.w-btn', {type: 'button', disabled: who.length > 0, title: who.length ? '이 직책을 쓰는 사람이 있습니다.' : null, 'aria-label': d.name + ' 삭제', onclick: function () { P.ask(d.name + ' 직책을 삭제할까요?', '', '삭제', true).then(function (yes) { if (!yes) return; var c = copy(); delete c[t]; putTitles(c, {}, '삭제했습니다.'); }); }}, '삭제'));
       })));
   }
+
+  // 고치는 창. 바꾸는 대로 저장되므로 아래에는 완료 단추만 둔다
+  function pop(title, sub, body, wide) { P.board.modal(title, [body, h('div.g-foot', null, h('span.g-small', null, '바꾸면 바로 저장됩니다.'), h('button.w-btn.on', {type: 'button', onclick: function () { P.$('modal').close(); }}, '완료'))], {id: title, sub: sub, wide: wide, off: function () { pickMan = pickBoard = ''; }}); }
 
   /* 구성원 권한 */
   function people() {
@@ -77,6 +80,7 @@
       P.done(P.write(map), name.value.trim() + ' 계정을 기본 권한으로 등록했습니다.' + more);
     }}, mail, name, team, title, h('button.w-btn.on', null, '등록'));
     if (ids.indexOf(seeBoard) < 0) seeBoard = ids[0];
+    if (users[pickMan]) pop(users[pickMan].name + ' 권한 고치기', [users[pickMan].email, P.teamName(users[pickMan].team) || '팀 없음', all()[titleOf(pickMan)].name].join(' · '), h('ul.g-edit.g-perms', null, ids.map(function (b) { return h('li', null, h('b', null, P.boards[b].name), level(pickMan, b)); })));
     return h('div', null, h('p.g-small', null, '바꾸면 바로 저장되고, 접속 중인 화면에도 곧바로 적용됩니다. 등록한 사람은 자기 업무일지를 쓸 수 있습니다. 팀장처럼 ‘팀 업무일지 보기’가 켜진 직책은 자기 팀의 업무일지와 경영관리실 조직현황을 봅니다. 직책을 바꾸면 조직도에도 반영되고, 조직도에서 바꿔도 여기에 반영됩니다. ‘화면 보기’를 누르면 그 사람에게 보이는 화면을 미리 볼 수 있습니다.'), form,
       !list.length ? h('p', null, '아직 등록한 사람이 없습니다.') : [h('div.g-seg', {role: 'group', 'aria-label': '보는 방법'}, [['구성원별 보기', false], ['게시판별 보기', true]].map(function (x) { return h('button.w-btn' + (byBoard === x[1] ? '.on' : ''), {type: 'button', 'aria-pressed': String(byBoard === x[1]), onclick: function () { byBoard = x[1]; A.draw(); }}, x[0]); })), byBoard ? board() : men()]);
     function level(k, b) { return levels(users[k].name + ' ' + P.boards[b].name + ' 권한', P.boards[b].kind, (users[k].perms || {})[b] || 'none', function (v) { P.done(P.ref('users/' + k + '/perms/' + b).set(v === 'none' ? null : v), users[k].name + ': ' + P.boards[b].name + ' ' + P.LEVELS[v]); }); }
@@ -87,16 +91,15 @@
         h('ul.g-edit.g-boards.g-perms.g-alone', null, list.map(function (k) { return h('li', null, h('span', null, h('b', null, users[k].name), h('small', null, P.teamName(users[k].team) || '팀 없음')), level(k, seeBoard)); })));
     }
     function row(k) {
-      var u = users[k], now = titleOf(k), look = !!all()[now].look, org = rowOf(u.name, u.team), open = pickMan === k, n = {};
+      var u = users[k], now = titleOf(k), look = !!all()[now].look, org = rowOf(u.name, u.team), n = {};
       ids.forEach(function (b) { var v = (u.perms || {})[b] || 'none'; n[v] = (n[v] || 0) + 1; });
       return h('li', null, h('span.g-who', null, h('b', null, u.name), h('small', null, u.email)),
         select(u.team, u.name + ' 팀', teamOpts(), function (t) { var m = {}; m['users/' + k + '/team'] = t; m['users/' + k + '/title'] = now; if (u.team) { m['teams/' + u.team + '/members/' + k] = null; m['teams/' + u.team + '/leads/' + k] = null; } if (t) { m['teams/' + t + '/members/' + k] = u.name; if (look) m['teams/' + t + '/leads/' + k] = true; } P.done(P.write(m), u.name + ': 팀을 바꾸었습니다.' + (t && look ? ' 이제 새 팀의 업무일지를 봅니다.' : '')); }),
         select(now, u.name + ' 직책', titleOpts(), function (t) { var m = {}, on = !!all()[t].look; m['users/' + k + '/title'] = t; if (u.team) m['teams/' + u.team + '/leads/' + k] = on ? true : null; var more = toOrg(m, u.name, u.team, roleName(t)); P.done(P.write(m), u.name + ': 직책을 바꾸었습니다(' + all()[t].name + ').' + (on && u.team ? ' 자기 팀의 업무일지를 봅니다.' : '') + more); }),
         h('span.g-sum', null, ['edit', 'propose', 'view', 'none'].filter(function (v) { return n[v]; }).map(function (v) { return h('span.is-' + v, null, P.LEVELS[v] + ' ' + n[v]); }), org && org.role !== roleName(now) && h('button.g-chip', {type: 'button', 'aria-label': u.name + ' 직책을 조직도와 맞추기', onclick: function () { var m = {}; give(m, k, u.team, org.role); P.done(P.write(m), u.name + ': 직책을 조직도와 맞추었습니다.'); }}, '조직도는 ' + org.role + ' · 맞추기')),
-        h('button.w-btn' + (open ? '.on' : ''), {type: 'button', 'aria-label': u.name + ' 권한 고치기', 'aria-expanded': String(open), onclick: function () { pickMan = open ? '' : k; A.draw(); }}, '권한 고치기'),
+        h('button.w-btn', {type: 'button', 'aria-label': u.name + ' 권한 고치기', 'aria-haspopup': 'dialog', onclick: function () { pickMan = k; A.draw(); }}, '권한 고치기'),
         h('button.w-btn', {type: 'button', 'aria-label': u.name + ' 화면 미리 보기', onclick: function () { sessionStorage.setItem('cgn-platform-peek', k); history.replaceState(null, '', location.pathname + location.search); location.reload(); }}, '화면 보기'),
-        h('button.w-btn', {type: 'button', 'aria-label': u.name + ' 삭제', onclick: function () { if (!confirm(u.name + ' 계정을 명단에서 삭제할까요? 더는 들어올 수 없습니다. 적어 둔 업무일지는 남습니다.')) return; var m = {}; m['users/' + k] = null; if (u.team) { m['teams/' + u.team + '/members/' + k] = null; m['teams/' + u.team + '/leads/' + k] = null; } P.done(P.write(m), '삭제했습니다.'); }}, '삭제'),
-        open && h('div.g-fieldbox', null, h('ul.g-edit.g-perms', null, ids.map(function (b) { return h('li', null, h('b', null, P.boards[b].name), level(k, b)); }))));
+        h('button.w-btn', {type: 'button', 'aria-label': u.name + ' 삭제', onclick: function () { P.ask(u.name + ' 계정을 삭제할까요?', '명단에서 삭제하면 더는 들어올 수 없습니다. 적어 둔 업무일지는 남습니다.', '삭제', true).then(function (yes) { if (!yes) return; var m = {}; m['users/' + k] = null; if (u.team) { m['teams/' + u.team + '/members/' + k] = null; m['teams/' + u.team + '/leads/' + k] = null; } P.done(P.write(m), '삭제했습니다.'); }); }}, '삭제'));
     }
   }
 
@@ -119,6 +122,7 @@
   /* 게시판과 칸 */
   function boards() {
     var name = h('input.w-in', {required: true, maxLength: 20, placeholder: '새 게시판 이름', 'aria-label': '새 게시판 이름'});
+    if (P.boards[pickBoard]) pop(P.boards[pickBoard].name + ' 칸 고치기', '', fields(pickBoard, P.boards[pickBoard]), true);
     return h('div', null, h('p.g-small', null, '게시판과 칸을 여기에서 늘리고 바꿉니다. 칸을 숨겨도 적어 둔 내용은 남습니다. 새 게시판은 권한을 준 사람에게만 보입니다. 아래 기본 권한은 앞으로 등록하는 사람에게 처음 주는 권한이며, 이미 등록한 사람의 권한은 ‘구성원 권한’에서 바꿉니다.'),
       h('form.g-tools', {onsubmit: function (e) {
         e.preventDefault(); var id = 'b' + Date.now().toString(36), m = {}, nm = name.value.trim(); if (P.sorted(P.boards).some(function (b) { return P.boards[b].name === nm; })) return P.say('같은 이름의 게시판이 있습니다.', true);
@@ -130,15 +134,15 @@
         return h('li' + (d.off ? '.off' : ''), null, h('button.w-btn', {type: 'button', disabled: !i, 'aria-label': d.name + ' 위로', title: '위로 옮기기', onclick: function () { swap('boards/', l, i); }}, '↑'),
           field(d.name, d.name + ' 이름', function (v) { if (v) put(b, 'name', v); }, {maxLength: 20}),
           levels(d.name + ' 기본 권한', d.kind, now, function (v) { put(b, 'base', v); }),
-          d.kind === 'items' ? h('button.w-btn' + (pickBoard === b ? '.on' : ''), {type: 'button', 'aria-label': d.name + ' 칸 고치기', 'aria-expanded': String(pickBoard === b), onclick: function () { pickBoard = pickBoard === b ? '' : b; A.draw(); }}, '칸 고치기') : h('span.g-none'),
-          h('button.w-btn', {type: 'button', 'aria-label': d.name + (d.off ? ' 다시 쓰기' : ' 보관'), onclick: function () { put(b, 'off', d.off ? null : true); }}, d.off ? '다시 쓰기' : '보관'), pickBoard === b && fields(b, d));
+          d.kind === 'items' ? h('button.w-btn', {type: 'button', 'aria-label': d.name + ' 칸 고치기', 'aria-haspopup': 'dialog', onclick: function () { pickBoard = b; A.draw(); }}, '칸 고치기') : h('span.g-none'),
+          h('button.w-btn', {type: 'button', 'aria-label': d.name + (d.off ? ' 다시 쓰기' : ' 보관'), onclick: function () { put(b, 'off', d.off ? null : true); }}, d.off ? '다시 쓰기' : '보관'));
       })));
     function put(b, k, v) { var m = {}; m['boards/' + b + '/' + k] = v; save(m, '저장했습니다.'); }
   }
   function fields(b, d) {
     var label = h('input.w-in', {required: true, maxLength: 40, placeholder: '새 칸 이름', 'aria-label': '새 칸 이름'}), type = select('text', '새 칸 종류', P.TYPES, function () {}), fixed = P.BOARDS[b] ? P.BOARDS[b].fields : {};
     function put(f, k, v) { var m = {}; m['boards/' + b + '/fields/' + f + '/' + k] = v; save(m, '저장했습니다.'); }
-    return h('div.g-fieldbox', null, h('p.g-small', null, P.BOARDS[b] ? '처음부터 있던 칸은 전용 화면이 쓰므로 숨길 수 없습니다. 이름과 고르기 내용은 바꿀 수 있고, 흐리게 보이는 내용은 색과 집계에 쓰여 바꿀 수 없습니다. 새 칸은 목록과 한 건 보기에 나옵니다.' : '칸 종류는 만든 뒤에 바꿀 수 없습니다. 다른 종류가 필요하면 새 칸을 만들고 예전 칸을 숨겨 주세요.'),
+    return h('div', null, h('p.g-small', null, P.BOARDS[b] ? '처음부터 있던 칸은 전용 화면이 쓰므로 숨길 수 없습니다. 이름과 고르기 내용은 바꿀 수 있고, 흐리게 보이는 내용은 색과 집계에 쓰여 바꿀 수 없습니다. 새 칸은 목록과 한 건 보기에 나옵니다.' : '칸 종류는 만든 뒤에 바꿀 수 없습니다. 다른 종류가 필요하면 새 칸을 만들고 예전 칸을 숨겨 주세요.'),
       h('ul.g-edit.g-flds', null, P.fieldsOf(d, true).map(function (f, i, l) {
         var x = d.fields[f];
         return h('li' + (x.off ? '.off' : ''), null, field(x.label, x.label + ' 칸 이름', function (v) { if (v) put(f, 'label', v); }, {maxLength: 40}), h('span.g-small', null, P.TYPES[x.type]),
@@ -171,8 +175,7 @@
           if (!got.length) return; filled++; got.forEach(function (k) { m[at + '/story/' + id + '/v/' + k] = v[k]; }); m[at + '/story/' + id + '/at'] = now; m[at + '/story/' + id + '/by'] = P.mail;
         });
         m['meta/made'] = o.made; m['meta/updatedAt'] = now;
-        if (!confirm(P.stamp(o.made) + ' 기준 자료입니다. 보기 게시판을 이 자료로 바꾸고, 새 항목 ' + n + '건을 더할까요?' + (filled ? ' 스토리보드 ' + filled + '건은 비어 있던 칸을 채웁니다.' : ''))) return;
-        return P.write(m).then(function () { location.reload(); });
+        return P.ask('이 자료를 올릴까요?', P.stamp(o.made) + ' 기준 자료입니다. 보기 게시판을 이 자료로 바꾸고, 새 항목 ' + n + '건을 더합니다.' + (filled ? ' 스토리보드 ' + filled + '건은 비어 있던 칸을 채웁니다.' : ''), '올리기').then(function (yes) { return yes && P.write(m).then(function () { location.reload(); }); });
       });
     }).catch(function (e) { P.say('올리지 못했습니다: ' + e.message, true); }).then(function () { input.value = ''; });
   }

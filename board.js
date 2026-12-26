@@ -69,9 +69,12 @@
     set(v); return box;
   }
   function valueOf(f, e) { return f.type === 'check' ? e.checked : f.type === 'number' ? (e.value === '' ? '' : Number(e.value)) : e.value.trim(); }
-  function modal(title, body) {
-    var d = P.$('modal'); d.setAttribute('aria-label', title);
-    d.replaceChildren(h('div.g-head', null, h('h2', null, title), h('button.w-btn', {type: 'button', onclick: function () { d.close(); }}, '닫기')), body); if (!d.open) d.showModal(); return d;
+  // 앱의 모든 창. o: sub 작은 설명, wide 넓은 창, id 같은 창을 다시 그릴 때의 이름, off 닫을 때 할 일
+  function modal(title, body, o) {
+    o = o || {}; var d = P.$('modal'), again = d.open && o.id && d._id === o.id, top = d.scrollTop, at = again ? [].indexOf.call(d.querySelectorAll('button,input,select'), document.activeElement) : -1;
+    d.setAttribute('aria-label', title); d.classList.toggle('is-wide', !!o.wide); d.tabIndex = -1; d._id = o.id; d.onclose = function () { d._id = null; if (o.off) o.off(); };
+    d.replaceChildren(h('div.g-mtop', null, h('div', null, h('h2', null, title), o.sub && h('p.g-small', null, o.sub)), h('button.g-x', {type: 'button', 'aria-label': '닫기', title: '닫기', onclick: function () { d.close(); }}, '×')), h('div.g-mbody', null, body));
+    if (!d.open) d.showModal(); if (again) { d.scrollTop = top; (d.querySelectorAll('button,input,select')[at] || d).focus({preventScroll: true}); } else { d.scrollTop = 0; d.focus(); } return d;
   }
   B.modal = modal;
   B.open = edit;
@@ -80,7 +83,7 @@
     if (item && !was) { P.say('그 사이 없어진 항목입니다.', true); return; }
     var keys = P.fieldsOf(def);
     if (!may) { modal(String(v[def.title] || def.name), h('dl.g-dl', null, keys.filter(function (k) { return v[k] !== '' && v[k] != null; }).map(function (k) { return [h('dt', null, F[k].label), h('dd', null, link(F[k], v[k]))]; }))); return; }
-    var err = h('p.g-err', {role: 'alert'}), hide = P.master && h('input', {type: 'checkbox', checked: own, 'aria-label': '마스터만 보기'});
+    var err = h('p.g-err', {role: 'alert'}), past = h('div'), hide = P.master && h('input', {type: 'checkbox', checked: own, 'aria-label': '마스터만 보기'});
     var send = h('button.w-btn.on', {type: 'submit'}, P.can(id, 'edit') ? '저장' : '승인 요청');
     var form = h('form.g-form', {onsubmit: function (e) {
       e.preventDefault(); var n = Object.assign({}, v), bad = '';
@@ -90,12 +93,11 @@
       if (was && same(v, n) && (!hide || hide.checked === own)) { P.$('modal').close(); return; }
       send.disabled = true; commit(id, item, was, n, own, hide ? hide.checked : false).then(function (ok) { send.disabled = false; if (ok) P.$('modal').close(); });
     }}, h('div.g-fields', null, keys.map(function (k) { inp[k] = input(F[k], v[k]); return h((F[k].type === 'photo' ? 'div.g-lab.' : 'label.') + (F[k].type === 'long' || F[k].type === 'photo' ? 'wide' : F[k].type === 'check' ? 'chk' : 'one'), null, h('span', null, F[k].label + (F[k].need ? ' *' : '')), inp[k]); })),
-      hide && h('label.chk', null, hide, h('span', null, '마스터만 보기(다른 사람에게는 자료가 가지 않습니다)')), err,
-      h('div.g-tools', null, send, item && h('button.w-btn', {type: 'button', onclick: function () { if (confirm(P.can(id, 'edit') ? '이 항목을 삭제할까요?' : '이 항목의 삭제를 요청할까요?')) commit(id, item, was, null, own, own).then(function (ok) { if (ok) P.$('modal').close(); }); }}, P.can(id, 'edit') ? '삭제' : '삭제 요청')),
-      was && h('p.g-small', null, '마지막 수정 ' + P.stamp(was.at) + ' · ' + who(was.by)));
-    var body = h('div', null, form); modal(item ? def.name + ' 수정' : def.name + ' 추가', body);
+      hide && h('label.chk', null, hide, h('span', null, '마스터만 보기(다른 사람에게는 자료가 가지 않습니다)')), past, err,
+      h('div.g-foot', null, item && h('button.w-btn.is-del', {type: 'button', onclick: function () { var can = P.can(id, 'edit'); P.ask(can ? '이 항목을 삭제할까요?' : '이 항목의 삭제를 요청할까요?', String(v[def.title] || ''), can ? '삭제' : '삭제 요청', true).then(function (yes) { if (yes) commit(id, item, was, null, own, own).then(function (ok) { if (ok) P.$('modal').close(); }); }); }}, P.can(id, 'edit') ? '삭제' : '삭제 요청'), h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '취소'), send));
+    modal(item ? def.name + ' 수정' : def.name + ' 추가', form, {sub: was && '마지막 수정 ' + P.stamp(was.at) + ' · ' + who(was.by)});
     if (P.master && item) P.ref('log/' + id).orderByChild('item').equalTo(item).once('value').then(function (s) {
-      var l = Object.values(s.val() || {}).sort(function (a, b) { return b.at - a.at; }); if (l.length) body.append(h('details.g-log', null, h('summary', null, '바뀐 기록 ' + l.length + '건'), l.map(function (r) { return h('div', null, h('p.g-small', null, P.stamp(r.at) + ' · ' + who(r.by) + (r.ok ? ' · ' + who(r.ok) + ' 승인' : '') + ' · ' + {add: '추가', set: '수정', del: '삭제'}[r.op]), diff(def, r.old, r.now)); })));
+      var l = Object.values(s.val() || {}).sort(function (a, b) { return b.at - a.at; }); if (l.length) past.append(h('details.g-log', null, h('summary', null, '바뀐 기록 ' + l.length + '건'), l.map(function (r) { return h('div', null, h('p.g-small', null, P.stamp(r.at) + ' · ' + who(r.by) + (r.ok ? ' · ' + who(r.ok) + ' 승인' : '') + ' · ' + {add: '추가', set: '수정', del: '삭제'}[r.op]), diff(def, r.old, r.now)); })));
     }).catch(function () {});
   }
   function link(f, v) { return f.type === 'photo' ? h('img.o-shot', {src: v, alt: '사진'}) : f.type === 'link' && /^https?:\/\//.test(v) ? h('a', {href: v, target: '_blank', rel: 'noopener noreferrer'}, v) : P.show(v, f); }

@@ -1,7 +1,7 @@
 // 조직도: 한 사람을 한 항목(org)으로, 부서별 정원과 이사회는 orgunit으로 둔다. 숫자는 모두 항목에서 바로 세므로 고치면 함께 바뀐다
 (function (P) {
-  var h = P.h, HOME = '경영관리실', st = {view: '한눈에'}, box = null;
-  var VIEWS = ['한눈에', '국내', '해외', '휴직', HOME];
+  var h = P.h, HOME = '경영관리실', st = {view: '전체 현황'}, box = null;
+  var VIEWS = ['전체 현황', '국내', '해외', '휴직', HOME];
   P.pages = {org: {make: make, refresh: draw}};
   function make() { box = h('div'); draw(); return [h('h2', null, P.boards.org.name), box, P.board.panel('org', false)]; }
   function by(a, b) { return (a.order || 9999) - (b.order || 9999); }
@@ -46,7 +46,7 @@
     if (!box) return; var l = all(), F = P.boards.org.fields, now = l.filter(on), asof = l.map(function (r) { return r.asof || ''; }).sort().pop();
     box.replaceChildren(h('p.g-small', null, (asof ? '조직도 기준일 ' + asof + ' · ' : '') + '숫자를 누르면 명단이 나옵니다. 휴직자는 재직 인원에 넣지 않고, 겸직은 본 소속에서 한 번만 셉니다.'),
       h('div.g-tools', null, h('div.g-seg', {role: 'group', 'aria-label': '조직도 보기'}, VIEWS.map(function (v) { return h('button.w-btn' + (v === st.view ? '.on' : ''), {type: 'button', 'aria-pressed': String(v === st.view), onclick: function () { st.view = v; draw(); }}, v === HOME ? v + ' 팀원' : v); }))),
-      h('div', null, !l.length ? h('p', null, '아직 적은 사람이 없습니다.') : st.view === '한눈에' ? sum(l, now, F) : st.view === '휴직' ? leave(l) : st.view === HOME ? home(l) : chart(l.filter(function (r) { return r.area === st.view; }))));
+      h('div', null, !l.length ? h('p', null, '아직 적은 사람이 없습니다.') : st.view === '전체 현황' ? sum(l, now, F) : st.view === '휴직' ? leave(l) : st.view === HOME ? home(l) : chart(l.filter(function (r) { return r.area === st.view; }))));
   }
   function sum(l, now, F) {
     var kr = now.filter(function (r) { return r.area === '국내'; }), ab = now.filter(function (r) { return r.area === '해외'; }), off = l.filter(function (r) { return !on(r); }), u = units(), roles = F.role.opts, types = F.type.opts;
