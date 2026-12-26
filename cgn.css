@@ -90,6 +90,16 @@ button.mp-tile{transition:border-color .15s,box-shadow .15s}
 .g-flds>li{grid-template-columns:minmax(0,1fr) 84px 44px 84px}.g-flds>li>:nth-child(3){grid-column:1/-1;grid-row:2}.g-flds>li>:nth-child(3).g-none{display:none}.g-flds>li>:nth-child(2){text-align:right}
 .g-flds>li>.chk{grid-row:3;grid-column:1/3}.g-flds>li>:nth-child(5){grid-row:3;grid-column:3}.g-flds>li>:nth-child(6){grid-row:3;grid-column:4}.g-flds>li>:nth-child(2){grid-column:2/-1}}
 
+/* 관리: 사람과 권한 */
+.g-mhead,.g-men>li{grid-template-columns:minmax(150px,1fr) 124px 64px minmax(170px,1.1fr) 104px 92px 64px;gap:8px 14px}
+.g-who,.g-perms>li>span:first-child{min-width:0}.g-who b,.g-perms b{display:block;font-weight:600;overflow-wrap:anywhere}.g-who small,.g-perms small{display:block;font-size:12px;color:var(--color-fg-muted);overflow-wrap:anywhere}
+.g-sum{display:flex;flex-wrap:wrap;gap:4px}.g-sum span{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background:#f1f3f6;color:#4a5260}.g-sum .is-edit{background:var(--cgn-deep);color:#fff}.g-sum .is-propose{background:var(--cgn-soft);color:var(--cgn-dark)}
+.g-perms>li{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,416px);gap:8px 16px;padding:6px 0}.g-boards.g-perms>li{grid-template-columns:minmax(110px,220px) minmax(0,416px);padding:8px 16px}
+.g-alone{border-top:1px solid var(--color-border-line);border-radius:14px}.g-pick{margin:14px 0;max-width:260px}
+.g-men .g-fieldbox{padding:4px 16px}.g-men .g-perms{margin:0}.g-men .g-perms>li:first-child{border-top:0}
+@media (max-width:1200px){.g-men>li{grid-template-columns:minmax(0,1fr) 124px 64px}.g-men>li>.g-sum{grid-column:1/-1}.g-men>li>.w-btn{grid-row:3}.g-men>li>.w-btn:nth-of-type(1){grid-column:1;max-width:240px}.g-men>li>.w-btn:nth-of-type(2){grid-column:2}.g-men>li>.w-btn:nth-of-type(3){grid-column:3}.g-boards.g-perms>li>.g-lv{grid-row:auto;grid-column:auto}}
+@media (max-width:560px){.g-perms>li,.g-boards.g-perms>li{grid-template-columns:minmax(0,1fr)}}
+
 /* 로그인 */
 .gate{border-radius:20px;padding:44px 36px;box-shadow:0 12px 40px rgba(23,28,38,.08)}
 .gate .logo{display:block;height:40px;width:auto;margin:0 auto 22px}
