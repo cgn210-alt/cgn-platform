@@ -35,4 +35,5 @@ jobs:
           cd out
           git add now.json days.json
           git diff --cached --quiet || git commit -qm "유튜브 수치"
-          git push origin yt-data
+          git pull -q --rebase origin yt-data
+          git push origin HEAD:yt-data

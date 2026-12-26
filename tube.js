@@ -1,5 +1,5 @@
 // 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 카카오톡채널, 유튜브 밖의 시청 통로
-// 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 모두 공개된 숫자다
+// 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 카카오톡채널은 국내 PC에서 도는 kakao.mjs가 같은 가지에 올린다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
   var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], days = {}, dates = [], at = 0, got = 0, busy = false;
@@ -16,11 +16,11 @@
   function read(u) { return fetch(u + '?t=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function load(force) {
     if (busy || (force !== true && Date.now() - got < 3e5)) return; busy = true;
-    Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json')]).then(function (r) {
-      busy = false; got = Date.now(); at = r[1].at; days = r[2]; var seen = {};
+    Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json'), read(BASE + 'kakao.json').catch(function () { return {ch: {}, days: {}}; })]).then(function (r) {
+      busy = false; got = Date.now(); at = r[1].at; days = Object.assign({}, r[2], r[3].days); var seen = {};
       Object.keys(days).forEach(function (k) { Object.keys(days[k]).forEach(function (d) { seen[d] = 1; }); }); dates = Object.keys(seen).sort();
       L = r[0].channels.map(function (c) { var o = r[1].ch[c.id] || {}; return Object.assign({}, c, {s: o.s || 0, v: o.v || 0, n: o.n || 0, r: o.r || [], late: o.at && at - o.at > DAY ? o.at : 0}, recent(o)); });
-      K = (r[0].kakao || []).map(function (c) { var o = (r[1].kk || {})[c.id] || {}; return Object.assign({}, c, {f: o.f || 0, p: o.p || 0, r: o.r || [], at: o.at || 0}); });
+      K = (r[0].kakao || []).map(function (c) { var o = r[3].ch[c.id] || {}; return Object.assign({}, c, {f: o.f || 0, p: o.p || 0, r: o.r || [], at: o.at || 0}); });
       draw();
     }).catch(function () { busy = false; info.replaceChildren('수치를 불러오지 못했습니다. ', again()); });
   }
@@ -107,7 +107,7 @@
     var l = K.filter(function (c) { return c.at; }), posts = []; if (!K.length) return '';
     l.forEach(function (c) { c.r.forEach(function (x) { if (at - x[2] < FRESH * DAY) posts.push([c, x]); }); }); var liked = posts.filter(function (x) { return x[1][3] + x[1][4] + x[1][5]; }).sort(function (a, b) { return b[1][3] + b[1][4] + b[1][5] - a[1][3] - a[1][4] - a[1][5]; });
     var old = l.filter(function (c) { return at - c.at > DAY; }).length, u = l.map(function (c) { return up(c, 0); }), any = u.some(function (x) { return x !== null; }), base = Object.keys(days[(l[0] || {}).id] || {}).sort()[0], since = any ? (base > from() ? base : from()) : '';
-    return h('div.mp-panel.g-gap.t-kakao', null, h('h3', null, '카카오톡채널'), h('p.g-small', null, '채널 이름을 누르면 카카오톡채널이 열립니다. 메시지를 열어 본 수와 소식 조회수는 채널 관리자센터에서만 볼 수 있습니다.' + (old ? ' ' + old + '곳은 하루 넘게 갱신되지 않았습니다.' : '')),
+    return h('div.mp-panel.g-gap.t-kakao', null, h('h3', null, '카카오톡채널'), h('p.g-small', null, '채널 이름을 누르면 카카오톡채널이 열립니다. 메시지를 열어 본 수와 소식 조회수는 채널 관리자센터에서만 볼 수 있습니다.' + (old ? ' ' + old + '곳은 하루 넘게 갱신되지 않았습니다.' : '') + (l.length ? ' ' + P.stamp(Math.max.apply(null, l.map(function (c) { return c.at; }))) + ' 기준.' : '')),
       l.length ? [h('div.g-tiles', null, tile('친구 합계', full(sum(l, function (c) { return c.f; })) + '명', any ? dot(since) + ' 뒤 ' + more(sum(u, function (x) { return x; })) + '명' : '변화는 내일부터 나옵니다'), tile('최근 ' + FRESH + '일 소식 반응', full(sum(posts, function (x) { return x[1][3] + x[1][4] + x[1][5]; })) + '건', '좋아요·댓글·공유, 소식 ' + posts.length + '개 (채널마다 최대 10개)')),
         h('div.scroll', {tabIndex: 0, role: 'region', 'aria-label': '카카오톡채널 수치 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['채널', '친구', '늘어난 친구', '소식', '마지막 소식'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.slice().sort(function (a, b) { return b.f - a.f; }).map(function (c) { var last = c.r.reduce(function (a, x) { return Math.max(a, x[2]); }, 0); return h('tr', null, h('th', {scope: 'row'}, out('https://pf.kakao.com/' + c.id, c.name)), h('td', null, full(c.f)), h('td', null, more(up(c, 0))), h('td', null, full(c.p)), h('td', null, last ? P.stamp(last).slice(0, 10) : '-')); })))),
         liked.length > 0 && h('h4', null, '최근 반응이 많은 소식'), liked.length > 0 && h('ol.t-videos', null, liked.slice(0, 5).map(function (x) { return h('li', null, out('https://pf.kakao.com/' + x[0].id + '/' + x[1][0], x[1][1] || '제목 없는 소식'), h('span.g-small', null, x[0].name + ' · 좋아요 ' + x[1][3] + ' · 댓글 ' + x[1][4] + ' · 공유 ' + x[1][5] + ' · ' + P.stamp(x[1][2]).slice(5, 10))); }))]
