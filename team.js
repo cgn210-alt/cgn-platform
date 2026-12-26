@@ -1,4 +1,4 @@
-// 팀 현황: 팀원 업무일지를 달마다 모아 숫자로 보여 주고, 팀장과 마스터가 의견을 적는다. 개인 점수나 순위는 만들지 않는다
+// 경영관리실 조직현황: 팀원 업무일지를 달마다 모아 숫자로 보여 주고, 팀장과 마스터가 의견을 적는다. 개인 점수나 순위는 만들지 않는다
 (function (P) {
   var h = P.h, T = P.team = {}, st = {team: '', month: '', who: '', turn: 0}, last = null;
   var COLOR = {'업무': '#f06400', '기타 업무': '#c99000', '사역': '#2a78d6', '휴식': '#c3c9d2'};
@@ -44,7 +44,7 @@
     if (list.indexOf(st.team) < 0) { st.team = list.filter(function (t) { return Object.keys(P.teams[t].members || {}).length; })[0] || list[0]; st.who = ''; }
     var turn = ++st.turn, team = st.team, month = st.month, info = P.teams[team], people = Object.keys(info.members || {});
     var tools = h('div.g-tools', null, h('div.g-seg', {role: 'group', 'aria-label': '팀 고르기'}, list.map(function (t) { return h('button.w-btn' + (t === team ? '.on' : ''), {type: 'button', 'aria-pressed': String(t === team), onclick: function () { st.team = t; st.who = ''; T.draw(); }}, P.teamName(t)); })), monthBox());
-    var out = h('div', null, h('p.g-small', null, '불러오는 중입니다.')); box.replaceChildren(h('h2', null, '팀 현황'), h('p.g-small', null, '팀원의 업무일지를 달마다 모은 것입니다. 팀 단위로만 견주며 개인 점수와 순위는 만들지 않습니다.'), tools, people.length ? P.faces(info.members, function (k) { if (T.show) T.show(k); }) : '', out);
+    var out = h('div', null, h('p.g-small', null, '불러오는 중입니다.')); box.replaceChildren(h('h2', null, '경영관리실 조직현황'), h('p.g-small', null, '팀원의 업무일지를 달마다 모은 것입니다. 팀 단위로만 견주며 개인 점수와 순위는 만들지 않습니다.'), tools, people.length ? P.faces(info.members, function (k) { if (T.show) T.show(k); }) : '', out);
     if (!people.length) { out.replaceChildren(h('p', null, '이 팀에 등록한 팀원이 없습니다.' + (P.master ? ' 관리 메뉴에서 팀을 정해 주세요.' : ''))); if (P.master) compare(out, turn); return; }
     var prev = shift(month, -1);
     Promise.all([Promise.all(people.map(function (k) { return load(k, prev, month); })), P.read('review/' + team + '/' + month), P.read('open/' + team + '/' + month)]).then(function (r) {

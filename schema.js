@@ -61,7 +61,7 @@ window.P = {
       role: {label: '직책', type: 'select', order: 6, need: true, lock: true, opts: ['대표', '본부장', '단장', '실장', '부실장', '팀장', '부팀장', '전문위원', '사원']},
       type: {label: '고용형태', type: 'select', order: 7, need: true, lock: true, opts: ['정규', '단기', '외주', '해외파견', '현지']},
       state: {label: '재직 상태', type: 'select', order: 8, need: true, lock: true, opts: ['재직', '휴직']}, dual: {label: '겸직(쉼표로 구분)', type: 'text', order: 9},
-      photo: {label: '사진', type: 'photo', order: 10}, note: {label: '메모', type: 'text', order: 11}, asof: {label: '기준일', type: 'text', order: 12}, order: {label: '순서', type: 'number', order: 13}}},
+      joined: {label: '근속 기준일(입사일)', type: 'date', order: 9.5}, photo: {label: '사진', type: 'photo', order: 10}, note: {label: '메모', type: 'text', order: 11}, asof: {label: '기준일', type: 'text', order: 12}, order: {label: '순서', type: 'number', order: 13}}},
     orgunit: {name: '부서와 정원', kind: 'items', order: 13, base: 'view', host: 'org', title: 'name', fields: {
       name: {label: '부서·기구 이름', type: 'text', order: 1, need: true}, level: {label: '구분', type: 'select', order: 2, need: true, lock: true, opts: ['본부', '실', '팀', '이사회·위원회', '별도 조직']},
       div: {label: '속한 본부', type: 'text', order: 3}, room: {label: '속한 실', type: 'text', order: 4}, seat: {label: '정원', type: 'number', order: 5}, lead: {label: '맡은 사람', type: 'text', order: 6}, note: {label: '메모', type: 'text', order: 7}, order: {label: '순서', type: 'number', order: 8}}},

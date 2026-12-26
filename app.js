@@ -101,7 +101,7 @@
     });
     items.forEach(function (b) { var d = P.boards[b], v = views[d.host && P.live.indexOf(d.host) >= 0 ? d.host : b]; if (P.extra.indexOf(b) < 0 && v && P.can(b, 'propose')) { var p = P.board.panel(b, false), old = v.querySelectorAll(':scope > .g-panel'); if (old.length) old[old.length - 1].after(p); else v.prepend(p); } });
     tabs.push(['worklog', '업무일지']);
-    if (P.team.any()) { view('team', h('div', {id: 'teambox'})); tabs.push(['team', '팀 현황']); }
+    if (P.team.any()) { view('team', h('div', {id: 'teambox'})); tabs.push(['team', '경영관리실 조직현황']); }
     if (P.master || items.some(function (b) { return P.can(b, 'propose') && !P.can(b, 'edit'); })) { view('req', h('div', {id: 'reqbox'})); tabs.push(['req', P.master ? '승인함' : '내 요청']); }
     if (P.master) { view('admin', h('div', {id: 'adminbox'})); tabs.push(['admin', '관리']); }
     var keep = tabs.map(function (x) { return x[0]; }); Object.keys(views).forEach(function (k) { if (keep.indexOf(k) < 0) views[k].remove(); });

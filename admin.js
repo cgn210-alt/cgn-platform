@@ -48,7 +48,7 @@
     function copy() { return JSON.parse(JSON.stringify(T)); }
     function taken(n, but) { return (n === '사원' && but !== 'member') || ids.some(function (t) { return t !== but && T[t].name === n; }); }
     function put(t, k, v, m) { var c = copy(); c[t][k] = v; return putTitles(c, m || {}, '저장했습니다.'); }
-    return h('div', null, h('p.g-small', null, '여기에 더한 직책은 ‘구성원 권한’과 조직도의 직책 칸에서 고를 수 있습니다. 팀원은 조직도의 ‘사원’과 같습니다. ‘팀 업무일지 보기’를 켠 직책은 자기 팀의 업무일지와 팀 현황을 봅니다. 팀원과 팀장은 기본 직책이라 삭제할 수 없고, 쓰는 사람이 있는 직책은 먼저 그 사람의 직책을 바꿔야 삭제할 수 있습니다.'),
+    return h('div', null, h('p.g-small', null, '여기에 더한 직책은 ‘구성원 권한’과 조직도의 직책 칸에서 고를 수 있습니다. 팀원은 조직도의 ‘사원’과 같습니다. ‘팀 업무일지 보기’를 켠 직책은 자기 팀의 업무일지와 경영관리실 조직현황을 봅니다. 팀원과 팀장은 기본 직책이라 삭제할 수 없고, 쓰는 사람이 있는 직책은 먼저 그 사람의 직책을 바꿔야 삭제할 수 있습니다.'),
       h('form.g-tools', {onsubmit: function (e) { e.preventDefault(); var n = name.value.trim(), c = copy(); if (!n) return; if (taken(n)) return P.say('같은 이름의 직책이 있습니다.', true); c['r' + Date.now().toString(36)] = {name: n, order: ids.length + 1}; var m = {}; addRole(m, n); putTitles(c, m, n + ' 직책을 더했습니다.'); }}, name, h('button.w-btn.on', null, '직책 추가')),
       h('ul.g-edit', null, ids.map(function (t, i) {
         var d = T[t], who = Object.keys(users).filter(function (k) { return titleOf(k) === t; }), base = t === 'member' || t === 'lead';
@@ -77,7 +77,7 @@
       P.done(P.write(map), name.value.trim() + ' 계정을 기본 권한으로 등록했습니다.' + more);
     }}, mail, name, team, title, h('button.w-btn.on', null, '등록'));
     if (ids.indexOf(seeBoard) < 0) seeBoard = ids[0];
-    return h('div', null, h('p.g-small', null, '바꾸면 바로 저장되고, 접속 중인 화면에도 곧바로 적용됩니다. 등록한 사람은 자기 업무일지를 쓸 수 있습니다. 팀장처럼 ‘팀 업무일지 보기’가 켜진 직책은 자기 팀의 업무일지와 팀 현황을 봅니다. 직책을 바꾸면 조직도에도 반영되고, 조직도에서 바꿔도 여기에 반영됩니다. ‘화면 보기’를 누르면 그 사람에게 보이는 화면을 미리 볼 수 있습니다.'), form,
+    return h('div', null, h('p.g-small', null, '바꾸면 바로 저장되고, 접속 중인 화면에도 곧바로 적용됩니다. 등록한 사람은 자기 업무일지를 쓸 수 있습니다. 팀장처럼 ‘팀 업무일지 보기’가 켜진 직책은 자기 팀의 업무일지와 경영관리실 조직현황을 봅니다. 직책을 바꾸면 조직도에도 반영되고, 조직도에서 바꿔도 여기에 반영됩니다. ‘화면 보기’를 누르면 그 사람에게 보이는 화면을 미리 볼 수 있습니다.'), form,
       !list.length ? h('p', null, '아직 등록한 사람이 없습니다.') : [h('div.g-seg', {role: 'group', 'aria-label': '보는 방법'}, [['구성원별 보기', false], ['게시판별 보기', true]].map(function (x) { return h('button.w-btn' + (byBoard === x[1] ? '.on' : ''), {type: 'button', 'aria-pressed': String(byBoard === x[1]), onclick: function () { byBoard = x[1]; A.draw(); }}, x[0]); })), byBoard ? board() : men()]);
     function level(k, b) { return levels(users[k].name + ' ' + P.boards[b].name + ' 권한', P.boards[b].kind, (users[k].perms || {})[b] || 'none', function (v) { P.done(P.ref('users/' + k + '/perms/' + b).set(v === 'none' ? null : v), users[k].name + ': ' + P.boards[b].name + ' ' + P.LEVELS[v]); }); }
     function men() { return h('div', null, h('div.g-bhead.g-mhead', {'aria-hidden': 'true'}, ['이름', '팀', '직책', '권한 요약', '권한', '미리 보기', '삭제'].map(function (t) { return h('span', null, t); })), h('ul.g-edit.g-boards.g-men', null, list.map(row))); }

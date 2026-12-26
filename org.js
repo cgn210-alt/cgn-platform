@@ -14,11 +14,16 @@
 
   /* 사진. 사진이 없으면 이름의 첫 글자를 둔다 */
   function pic(r) { return r.photo ? h('img', {src: r.photo, alt: '', width: 72, height: 90}) : h('i', {'aria-hidden': 'true'}, String(r.name || '').slice(0, 1)); }
-  // 팀 현황에서도 쓰는 사진 명단. names: {계정: 이름}
+  // 근무연차. 보는 날짜로 그때그때 세므로 해마다 근속 기준일이 되면 저절로 한 해 늘어난다
+  function years(r) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(r.joined || ''), d = new Date(); if (!m) return '';
+    var n = d.getFullYear() - m[1] - ((d.getMonth() + 1) * 100 + d.getDate() < m[2] * 100 + Number(m[3]) ? 1 : 0); return n < 0 ? '' : n + 1 + '년차';
+  }
+  // 경영관리실 조직현황에서도 쓰는 사진 명단. names: {계정: 이름}
   P.faces = function (names, fn) {
     var l = all().filter(function (r) { return r.room === HOME; });
     return h('ul.o-faces', null, Object.keys(names).map(function (k) { return [k, l.filter(function (r) { return r.name === names[k]; })[0] || {name: names[k], order: 9999}]; }).sort(function (a, b) { return by(a[1], b[1]); }).map(function (x) {
-      var r = x[1], body = [pic(r), h('b', null, r.name), h('span.g-small', null, tag(r))]; return h('li', null, fn ? h('button', {type: 'button', 'aria-label': r.name + ' 기록 보기', onclick: function () { fn(x[0]); }}, body) : h('div', null, body));
+      var r = x[1], body = [pic(r), h('b', null, r.name), h('span.g-small', null, tag(r)), years(r) && h('span.g-small', null, years(r))]; return h('li', null, fn ? h('button', {type: 'button', 'aria-label': r.name + ' 기록 보기', onclick: function () { fn(x[0]); }}, body) : h('div', null, body));
     }));
   };
   function tag(r) { return [r.role, r.type !== '정규' && r.type !== '현지' && r.type, r.state === '휴직' && '휴직'].filter(Boolean).join(' · '); }
@@ -96,7 +101,7 @@
     return ts.map(function (t) {
       var x = l.filter(function (r) { return (r.unit || '') === t; }), also = t ? l.filter(function (r) { return r.unit !== t && String(r.dual || '').indexOf(t) >= 0; }) : [];
       return h('section.mp-panel.g-gap', null, h('div.g-head', null, h('h3', null, t || '총괄'), h('span.g-small', null, count(x) + (also.length ? ' · 겸직 팀장 ' + also.map(function (r) { return r.name; }).join(', ') : ''))), h('ul.o-cards', null, x.map(function (r) {
-        var p = tel[r.name]; return h('li' + (on(r) ? '' : '.is-off'), null, h('button', {type: 'button', 'aria-label': r.name + ' 자세히 보기', onclick: function () { P.board.open('org', r.id); }}, pic(r)), h('div', null, h('b', null, r.name), h('span.g-small', null, tag(r)), r.dual && h('span.g-small', null, r.dual + ' 겸직'), p && p.ext && h('span.g-small', null, '내선 ' + p.ext), p && p.mobile && h('a.g-small', {href: 'tel:' + p.mobile}, p.mobile)));
+        var p = tel[r.name]; return h('li' + (on(r) ? '' : '.is-off'), null, h('button', {type: 'button', 'aria-label': r.name + ' 자세히 보기', onclick: function () { P.board.open('org', r.id); }}, pic(r)), h('div', null, h('b', null, r.name), h('span.g-small', null, tag(r)), years(r) && h('span.g-small', null, '근무 ' + years(r)), r.dual && h('span.g-small', null, r.dual + ' 겸직'), p && p.ext && h('span.g-small', null, '내선 ' + p.ext), p && p.mobile && h('a.g-small', {href: 'tel:' + p.mobile}, p.mobile)));
       })));
     });
   }
