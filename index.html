@@ -377,27 +377,37 @@ button.mp-cat{display:grid;gap:1px;align-content:start;text-align:left;font:inhe
 @media (max-width:430px){.mp-tabs{grid-template-columns:repeat(min(var(--tabs,9),3),minmax(0,1fr))}}
 .mp .mp-foot:empty{display:none}
 </style>
+<link rel="stylesheet" href="cgn.css?v=1">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#ffffff">
 <script src="https://cgn210-alt.github.io/updated.js"></script>
 </head>
 <body>
 <div id="setup" class="gate hide"><h1>설정이 필요합니다</h1><p>firebase-config.js에 Firebase 설정값을 넣어야 합니다. README.md를 참고하세요.</p></div>
 <div id="login" class="gate hide">
+  <img class="logo" src="cgn-logo.png" alt="CGN" width="360" height="128">
   <h1>경영관리 플랫폼</h1>
   <p>등록된 회사 계정(@cgnmail.net)으로 로그인한 분만 쓸 수 있습니다.</p>
   <p id="inapp" class="note hide">카카오톡 등 앱 안의 브라우저에서는 구글 로그인이 되지 않습니다. 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요.</p>
   <button type="button" class="w-btn on" id="signin">구글 계정으로 로그인</button>
 </div>
 <div id="denied" class="gate hide">
+  <img class="logo" src="cgn-logo.png" alt="CGN" width="360" height="128">
   <h1>등록되지 않은 계정입니다</h1>
   <p><b id="who"></b><br>경영관리실장에게 등록을 요청해 주세요.</p>
   <button type="button" class="w-btn out">다른 계정으로 로그인</button>
 </div>
 <div id="fail" class="gate hide"><h1>자료를 불러오지 못했습니다</h1><p id="why"></p><button type="button" class="w-btn" onclick="location.reload()">다시 시도</button></div>
 <div id="busy" class="gate"><p style="margin:0">불러오는 중입니다.</p></div>
-<div id="app" class="wrap hide">
-  <div class="bar"><span id="asof"></span><span class="grow"></span><span id="me"></span><button type="button" class="w-btn out">로그아웃</button></div>
+<div id="app" class="hide">
+  <header class="top"><div class="bar"><div class="brand"><img src="cgn-logo.png" alt="CGN" width="360" height="128"><h1>경영관리 플랫폼</h1></div><span class="grow"></span><span id="me"></span><button type="button" class="w-btn out">로그아웃</button></div>
+  <div id="peek" class="hide" role="status"><span><b id="peekname"></b> 님에게 보이는 화면입니다. 여기에서 누른 저장은 반영되지 않습니다.</span><button type="button" class="w-btn" id="peekend">미리 보기 끝내기</button></div></header>
+  <div class="wrap">
+  <p id="asof" class="g-small asof"></p>
   <div id="newer" class="hide" role="status">게시판 구성이 바뀌었습니다. <button type="button" class="w-btn" onclick="location.reload()">새로고침</button></div>
   <div id="page"></div>
+  </div>
 </div>
 <dialog id="modal"></dialog>
 <p id="toast" class="hide" role="status"></p>
@@ -2045,11 +2055,11 @@ window.addEventListener('afterprint', () => !searching && go(view, false));
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=1"></script>
-<script src="schema.js?v=2"></script>
-<script src="core.js?v=2"></script>
-<script src="board.js?v=2"></script>
-<script src="team.js?v=2"></script>
-<script src="admin.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="schema.js?v=3"></script>
+<script src="core.js?v=3"></script>
+<script src="board.js?v=3"></script>
+<script src="team.js?v=3"></script>
+<script src="admin.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

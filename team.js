@@ -1,7 +1,7 @@
 // 팀 현황: 팀원 업무일지를 달마다 모아 숫자로 보여 주고, 팀장과 마스터가 의견을 적는다. 개인 점수나 순위는 만들지 않는다
 (function (P) {
   var h = P.h, T = P.team = {}, st = {team: '', month: '', who: '', turn: 0}, last = null;
-  var COLOR = {'업무': '#d97757', '기타 업무': '#7f6428', '사역': '#5d8dbd', '휴식': '#bbb'};
+  var COLOR = {'업무': '#f06400', '기타 업무': '#c99000', '사역': '#2a78d6', '휴식': '#c3c9d2'};
   function span(m) { var n = Math.round(m), a = Math.floor(n / 60), b = n % 60; return [a && a + '시간', (b || !a) && b + '분'].filter(Boolean).join(' '); }
   function sum(l, f) { return l.reduce(function (a, r) { return a + f(r); }, 0); }
   function min(l) { return sum(l, function (r) { return r.min; }); }
@@ -28,7 +28,7 @@
   function bars(title, list, note, label) {
     var top = Math.max.apply(null, list.map(function (x) { return x[1]; }).concat(1)), all = sum(list, function (x) { return x[1]; });
     return h('div.mp-panel', null, h('h3', null, title), note && h('p.g-small', null, note), list.length ? h('div.g-bars', null, list.slice(0, 15).map(function (x) {
-      return h('div', {role: 'img', 'aria-label': (label ? label(x[0]) : x[0]) + ' ' + span(x[1])}, h('span', null, label ? label(x[0]) : x[0]), h('i', null, h('b', {style: 'width:' + x[1] / top * 100 + '%;background:' + (COLOR[x[0]] || '#d97757')})), h('span.g-small', null, span(x[1]) + ' · ' + pct(x[1] / all))); })) : h('p.g-small', null, '기록이 없습니다.'));
+      return h('div', {role: 'img', 'aria-label': (label ? label(x[0]) : x[0]) + ' ' + span(x[1])}, h('span', null, label ? label(x[0]) : x[0]), h('i', null, h('b', {style: 'width:' + x[1] / top * 100 + '%;background:' + (COLOR[x[0]] || '#f06400')})), h('span.g-small', null, span(x[1]) + ' · ' + pct(x[1] / all))); })) : h('p.g-small', null, '기록이 없습니다.'));
   }
   function report(s, was) {
     var d = was && was.total ? s.total - was.total : null;

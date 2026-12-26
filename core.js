@@ -14,7 +14,12 @@
   P.stamp = function (t) { var d = new Date(t); return d.getFullYear() + '.' + P.two(d.getMonth() + 1) + '.' + P.two(d.getDate()) + ' ' + P.two(d.getHours()) + ':' + P.two(d.getMinutes()); };
   P.sorted = function (o) { return Object.keys(o || {}).sort(function (a, b) { return (o[a].order || 999) - (o[b].order || 999) || (a < b ? -1 : 1); }); };
   P.newId = function () { return P.db.ref(P.ROOT + '/x').push().key; };
-  P.ref = function (path) { return P.db.ref(P.ROOT + (path ? '/' + path : '')); };
+  P.ref = function (path) {
+    var r = P.db.ref(P.ROOT + (path ? '/' + path : '')); if (!P.peek) return r;
+    // 팀원 화면 미리 보기에서는 읽기만 한다
+    function no() { return Promise.reject(new Error('미리 보기에서는 저장되지 않습니다.')); }
+    var o = {set: no, update: no, remove: no}; ['on', 'off', 'once', 'orderByKey', 'orderByChild'].forEach(function (k) { o[k] = function () { return r[k].apply(r, arguments); }; }); return o;
+  };
   P.read = function (path) { return P.ref(path).once('value').then(function (s) { return s.val(); }); };
   P.write = function (map) { return P.ref('').update(map); };
   P.off = [];
@@ -54,7 +59,7 @@
     }
     function each(d) { var was = reading; reading = d.uses; document.querySelectorAll('[data-draw="' + d.name + '"]').forEach(function (e) { d.fn(e); }); reading = was; }
     var dash = {
-      colors: ['#d97757', '#3d3929', '#7f6428', '#788c5d', '#5d8dbd', '#8b5d7d', '#b48103', '#5f6b73'],
+      colors: ['#f06400', '#1f4e9c', '#c99000', '#16996a', '#2a78d6', '#a3368a', '#6b7d1e', '#8b95a1'],
       data: function (id) { if (reading) inputs(id).forEach(function (k) { reading.add(k); }); return {status: 'ok', data: value(id)}; },
       calc: function (id, o) {
         // 검색 자료에 새 게시판의 항목을 더한다

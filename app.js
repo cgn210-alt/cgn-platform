@@ -1,6 +1,6 @@
 // 로그인하고, 권한에 맞는 게시판만 읽어 화면을 엮는다
 (function (P) {
-  var $ = P.$, h = P.h, session = 0, seen = null;
+  var $ = P.$, h = P.h, session = 0, seen = null, PEEK = 'cgn-platform-peek';
   function show(id) { ['setup', 'login', 'denied', 'fail', 'busy', 'app'].forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); }
   function broke(e) { $('why').textContent = (e && e.message) || '연결 상태를 확인해 주세요.'; show('fail'); }
   function denied(e) { return /permission/i.test((e && (e.code + e.message)) || ''); }
@@ -15,7 +15,8 @@
       if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('로그인에 실패했습니다: ' + e.message);
     });
   };
-  document.querySelectorAll('.out').forEach(function (b) { b.onclick = function () { firebase.auth().signOut(); }; });
+  document.querySelectorAll('.out').forEach(function (b) { b.onclick = function () { sessionStorage.removeItem(PEEK); firebase.auth().signOut(); }; });
+  $('peekend').onclick = function () { sessionStorage.removeItem(PEEK); history.replaceState(null, '', '#/admin'); location.reload(); };
 
   firebase.auth().onAuthStateChanged(function (user) {
     var mine = ++session; P.off.forEach(function (f) { f(); }); P.off = [];
@@ -26,12 +27,15 @@
     // 마스터 주소는 Firebase에만 있고 마스터 본인만 읽을 수 있다. 다른 사람은 거절된다
     P.read('master').then(function (m) { return P.lower(m) === P.mail; }, function (e) { if (denied(e)) return false; throw e; }).then(function (master) {
       if (mine !== session) return;
-      P.master = master; if (master) { seen = 'master'; open(mine); return; }
+      var peek = master && sessionStorage.getItem(PEEK); if (!master) sessionStorage.removeItem(PEEK);
+      P.master = master && !peek; if (P.master) { seen = 'master'; open(mine); return; }
+      if (peek) { P.peek = true; P.key = peek; P.mail = peek.split(',').join('.'); }
       if (P.mail.slice(-P.DOMAIN.length) !== P.DOMAIN) { show('denied'); return; }
       P.listen('users/' + P.key, function (me) {
         var now = me ? JSON.stringify([me.team || '', P.sorted(me.perms).map(function (k) { return k + me.perms[k]; })]) : null;
         if (seen !== null) { if (seen !== now) location.reload(); return; }
-        if (!me) { show('denied'); return; }
+        if (!me) { if (P.peek) { sessionStorage.removeItem(PEEK); location.reload(); return; } show('denied'); return; }
+        if (P.peek) { $('peekname').textContent = me.name || P.mail; $('peek').classList.remove('hide'); document.body.classList.add('peeking'); }
         P.me = me; seen = now; open(mine);
       }, function () { if (seen === null) show('denied'); else location.reload(); });
     }).catch(broke);
@@ -117,7 +121,7 @@
 
   // 팀 이름과 새 팀을 전용 화면에 맞춘다
   function teams(page) {
-    var live = P.sorted(P.teams).filter(function (t) { return !P.teams[t].off; }), color = {hq: '#5f6b73', hr: '#8b5d7d', it: '#5d8dbd', ops: '#788c5d'}, more = ['#b48103', '#d97757', '#7f6428', '#3d3929']; window.TEAMS = {}; window.TINTS = {};
+    var live = P.sorted(P.teams).filter(function (t) { return !P.teams[t].off; }), color = {hq: '#5b6573', hr: '#a3368a', it: '#2a78d6', ops: '#16996a'}, more = ['#c99000', '#6b7d1e', '#f06400', '#1f4e9c']; window.TEAMS = {}; window.TINTS = {};
     P.sorted(P.teams).forEach(function (t, i) { window.TINTS[t] = color[t] || more[i % more.length]; }); live.forEach(function (t) { window.TEAMS[t] = P.teams[t].name; });
     P.sorted(P.teams).forEach(function (t) { if (P.teams[t].off) Object.defineProperty(window.TEAMS, t, {value: P.teams[t].name}); }); // 보관한 팀은 이름만 알아보게 한다
     [['#board', 'data-sec', 'team-'], ['#duty', 'data-sec-duty', 'duty-']].forEach(function (x) {

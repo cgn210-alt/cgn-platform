@@ -27,11 +27,11 @@
       var map = {}; map['users/' + k] = {email: m, name: name.value.trim(), team: team.value, perms: perms, addedAt: Date.now()}; if (team.value) map['teams/' + team.value + '/members/' + k] = name.value.trim();
       P.done(P.write(map), name.value.trim() + ' 계정을 기본 권한으로 등록했습니다.');
     }}, mail, name, team, h('button.w-btn.on', null, '등록'));
-    return h('div', null, h('p.g-small', null, '바꾸면 바로 저장되고, 접속 중인 화면에도 곧바로 적용됩니다. 등록한 사람은 자기 업무일지를 쓸 수 있습니다. 팀장은 자기 팀의 업무일지와 팀 현황을 봅니다.'), form,
+    return h('div', null, h('p.g-small', null, '바꾸면 바로 저장되고, 접속 중인 화면에도 곧바로 적용됩니다. 등록한 사람은 자기 업무일지를 쓸 수 있습니다. 팀장은 자기 팀의 업무일지와 팀 현황을 봅니다. ‘화면 보기’를 누르면 그 사람에게 보이는 화면을 미리 볼 수 있습니다.'), form,
       list.length ? h('div.scroll', null, h('table.g-table.g-perm', null, h('thead', null, h('tr', null, ['이름', '팀', '팀장'].concat(ids.map(function (b) { return P.boards[b].name; }), ['']).map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, list.map(row)))) : h('p', null, '아직 등록한 사람이 없습니다.'));
     function row(k) {
       var u = users[k], lead = u.team && ((P.teams[u.team] || {}).leads || {})[k] === true;
-      return h('tr', null, h('th', {scope: 'row'}, u.name, h('small', null, u.email)),
+      return h('tr', null, h('th', {scope: 'row'}, u.name, h('small', null, u.email), h('button.w-btn.g-peek', {type: 'button', 'aria-label': u.name + ' 화면 미리 보기', onclick: function () { sessionStorage.setItem('cgn-platform-peek', k); history.replaceState(null, '', location.pathname + location.search); location.reload(); }}, '화면 보기')),
         h('td', null, select(u.team, u.name + ' 팀', teamOpts(), function (t) { var m = {}; m['users/' + k + '/team'] = t; if (u.team) { m['teams/' + u.team + '/members/' + k] = null; m['teams/' + u.team + '/leads/' + k] = null; } if (t) m['teams/' + t + '/members/' + k] = u.name; P.done(P.write(m), u.name + ': 팀을 바꾸었습니다.'); })),
         h('td', null, h('input', {type: 'checkbox', checked: lead, disabled: !u.team, 'aria-label': u.name + ' 팀장', onchange: function () { P.done(P.ref('teams/' + u.team + '/leads/' + k).set(this.checked ? true : null), u.name + (this.checked ? ': 팀장으로 정했습니다.' : ': 팀장에서 뺐습니다.')); }})),
         ids.map(function (b) { var o = P.boards[b].kind === 'items' ? P.LEVELS : {none: P.LEVELS.none, view: P.LEVELS.view}; return h('td', null, select((u.perms || {})[b] || 'none', u.name + ' ' + P.boards[b].name + ' 권한', o, function (v) { P.done(P.ref('users/' + k + '/perms/' + b).set(v === 'none' ? null : v), u.name + ': ' + P.boards[b].name + ' ' + P.LEVELS[v]); })); }),
