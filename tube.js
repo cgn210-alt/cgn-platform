@@ -256,6 +256,12 @@
   }
   /* CGN 웹사이트 */
   function mon(m) { return m.slice(0, 4) + '.' + m.slice(4); }
+  // 보도자료를 올린 날로 묶는다. 가장 오래된 글이 든 주는 앞이 잘렸을 수 있어 그다음 주부터 센다. 내지 않은 주는 0건으로 보인다
+  function pressWeeks(l) {
+    if (!l.length) return ''; function key(t) { return monday(new Date(t + 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, '')); }
+    var n = {}, ms = [], m = ago(key(l[l.length - 1][1]), -7), end = key(at); l.forEach(function (x) { n[key(x[1])] = (n[key(x[1])] || 0) + 1; }); for (; m <= end; m = ago(m, -7)) ms.push(m); if (!ms.length) return '';
+    return [h('h4', null, '주별 보도자료'), sheet('웹사이트 주별 보도자료 표', '.t-few', ['기간', '보도자료', '최근 4주 합계'], ms.map(function (m, i) { return [weekName(m), (n[m] || 0) + '건', i > 2 ? sum(ms.slice(i - 3, i + 1), function (k) { return n[k]; }) + '건' : '-']; }).reverse()), h('p.g-small', null, '한 주는 월요일부터 일요일까지이고, 웹사이트에 올린 날로 셉니다. 최근 4주 합계는 그 주까지 넉 주를 더한 값입니다.')];
+  }
   function site() {
     var W = F && F.web, l = W ? Object.keys(W.press).map(function (k) { return [k].concat(W.press[k]); }).sort(function (a, b) { return b[1] - a[1]; }) : [], can = P.can('tube', 'edit'), ms = daysOf('web').reverse(), z = ms[0], v = z && rec('web', z).v, y = new Date(at).getFullYear();
     function than(m, x) { var i = ms.indexOf(m), p = ms[i + 1], a = rec('web', m).v[x], b = p && rec('web', p).v[x]; return a != null && b != null ? more(a - b) : '-'; }
@@ -266,7 +272,7 @@
         l.length > 0 && tile('올해 낸 보도자료', year(y) + '건', '최근 30일 ' + l.filter(function (x) { return at - x[1] < 30 * DAY; }).length + '건'), l.length > 0 && tile('마지막 보도자료', P.stamp(l[0][1]).slice(0, 10), Math.max(0, Math.floor((at - l[0][1]) / DAY)) + '일 전')),
       ms.length > 0 && h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '웹사이트 방문자 기록 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['달', '방문자', '앞 기록보다', '페이지 조회', '앞 기록보다'].concat(can ? '고치기' : []).map(function (t) { return h('th', {scope: 'col'}, t); }))),
         h('tbody', null, ms.slice(0, 13).map(function (m) { var o = rec('web', m).v; return h('tr', null, h('th', {scope: 'row'}, mon(m)), h('td', null, full(o.f)), h('td', null, than(m, 'f')), h('td', null, o.p != null ? full(o.p) : '-'), h('td', null, than(m, 'p')), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': mon(m) + ' 방문자 고치기', onclick: function () { visit('web', m); }}, '고치기'))); })))),
-      l.length > 0 && h('h4', null, '최근 보도자료'), l.length > 0 && h('ol.t-videos', null, l.slice(0, 5).map(function (x) { return h('li', null, out('https://www.cgnkorea.net/news/press/' + x[0], x[2]), h('span.g-small', null, P.stamp(x[1]).slice(0, 10))); })));
+      pressWeeks(l), l.length > 0 && h('h4', null, '최근 보도자료'), l.length > 0 && h('ol.t-videos', null, l.slice(0, 5).map(function (x) { return h('li', null, out('https://www.cgnkorea.net/news/press/' + x[0], x[2]), h('span.g-small', null, P.stamp(x[1]).slice(0, 10))); })));
   }
   // 달마다 적는 창. 끝난 달만 적는다. 이번 달은 아직 덜 쌓여 견줄 수 없다
   var MONTH = {
