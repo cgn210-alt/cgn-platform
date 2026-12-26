@@ -8,7 +8,7 @@
   function select(v, label, opts, fn) { var s = h('select.w-in', {'aria-label': label, onchange: function () { fn(this.value); }}, Object.keys(opts).map(function (k) { return h('option', {value: k}, opts[k]); })); s.value = v || ''; return s; }
   // 권한 네 단계를 늘 같은 자리에 둔다. 보기만 하는 게시판은 앞의 둘만 고른다
   function levels(label, kind, now, fn) {
-    return h('div.g-lv', {role: 'group', 'aria-label': label}, (kind === 'items' ? ['none', 'view', 'propose', 'edit'] : ['none', 'view']).map(function (v) { return h('button.w-btn' + (v === now ? '.on' : '') + (v === 'none' ? '.no' : ''), {type: 'button', 'aria-pressed': String(v === now), onclick: function () { if (v !== now) fn(v); }}, P.LEVELS[v]); }), kind !== 'items' && h('span.g-small', null, '보기만 하는 게시판'));
+    return h('div.g-lv', {role: 'group', 'aria-label': label}, (kind === 'items' ? ['none', 'view', 'propose', 'edit'] : kind === 'input' ? ['none', 'view', 'edit'] : ['none', 'view']).map(function (v) { return h('button.w-btn' + (v === now ? '.on' : '') + (v === 'none' ? '.no' : ''), {type: 'button', style: kind === 'input' && v === 'edit' ? 'grid-column:4' : null, 'aria-pressed': String(v === now), onclick: function () { if (v !== now) fn(v); }}, P.LEVELS[v]); }), kind !== 'items' && kind !== 'input' && h('span.g-small', null, '보기만 하는 게시판'));
   }
   function teamOpts() { var o = {'': '팀 없음'}; P.sorted(P.teams).forEach(function (t) { if (!P.teams[t].off) o[t] = P.teams[t].name; }); return o; }
 
@@ -83,7 +83,7 @@
     if (users[pickMan]) pop(users[pickMan].name + ' 권한 고치기', [users[pickMan].email, P.teamName(users[pickMan].team) || '팀 없음', all()[titleOf(pickMan)].name].join(' · '), h('ul.g-edit.g-perms', null, ids.map(function (b) { return h('li', null, h('b', null, P.boards[b].name), level(pickMan, b)); })));
     return h('div', null, h('p.g-small', null, '바꾸면 바로 저장되고, 접속 중인 화면에도 곧바로 적용됩니다. 등록한 사람은 자기 업무일지를 쓸 수 있습니다. 팀장처럼 ‘팀 업무일지 보기’가 켜진 직책은 자기 팀의 업무일지와 경영관리실 조직현황을 봅니다. 직책을 바꾸면 조직도에도 반영되고, 조직도에서 바꿔도 여기에 반영됩니다. ‘화면 보기’를 누르면 그 사람에게 보이는 화면을 미리 볼 수 있습니다.'), form,
       !list.length ? h('p', null, '아직 등록한 사람이 없습니다.') : [h('div.g-seg', {role: 'group', 'aria-label': '보는 방법'}, [['구성원별 보기', false], ['게시판별 보기', true]].map(function (x) { return h('button.w-btn' + (byBoard === x[1] ? '.on' : ''), {type: 'button', 'aria-pressed': String(byBoard === x[1]), onclick: function () { byBoard = x[1]; A.draw(); }}, x[0]); })), byBoard ? board() : men()]);
-    function level(k, b) { return levels(users[k].name + ' ' + P.boards[b].name + ' 권한', P.boards[b].kind, (users[k].perms || {})[b] || 'none', function (v) { P.done(P.ref('users/' + k + '/perms/' + b).set(v === 'none' ? null : v), users[k].name + ': ' + P.boards[b].name + ' ' + P.LEVELS[v]); }); }
+    function level(k, b) { return levels(users[k].name + ' ' + P.boards[b].name + ' 권한', (P.BOARDS[b] || {}).input ? 'input' : P.boards[b].kind, (users[k].perms || {})[b] || 'none', function (v) { P.done(P.ref('users/' + k + '/perms/' + b).set(v === 'none' ? null : v), users[k].name + ': ' + P.boards[b].name + ' ' + P.LEVELS[v]); }); }
     function men() { return h('div', null, h('div.g-bhead.g-mhead', {'aria-hidden': 'true'}, ['이름', '팀', '직책', '권한 요약', '권한', '미리 보기', '삭제'].map(function (t) { return h('span', null, t); })), h('ul.g-edit.g-boards.g-men', null, list.map(row))); }
     // 한 게시판을 누가 보고 고치는지 견준다
     function board() {

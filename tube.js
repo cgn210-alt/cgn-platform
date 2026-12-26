@@ -1,8 +1,10 @@
-// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 유튜브 밖의 시청 통로
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 사람이 적는 인스타그램·페이스북, 유튜브 밖의 시청 통로
 // 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 카카오톡채널은 국내 PC에서 도는 kakao.mjs가 같은 가지에 올린다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
   var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], F = null, days = {}, dates = [], at = 0, got = 0, busy = false;
+  // 인스타그램과 페이스북은 허락 없는 자동 수집을 막으므로 담당자가 적는다. 기록은 items/tube/<계정>-<날짜>에 {f: 팔로워, p: 둘째 값}으로 둔다
+  var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null;
   P.pages.tube = {make: make, refresh: function () {}, open: load};
   var BY = {s: '구독자', v: '누적 조회수', avg: '최근 영상 평균 조회', rate: '구독자 대비 시청', up: '늘어난 조회'}, WHAT = ['구독자', '조회수', '동영상 수'];
   var OUT = [
@@ -14,7 +16,12 @@
 
   function make() { box = h('div'); info = h('p.g-small', {'aria-live': 'polite'}, '수치를 불러오는 중입니다.'); return [h('h2', null, P.boards.tube.name), info, box, outside()]; }
   function read(u) { return fetch(u + '?t=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function hear() {
+    if (heard) return; heard = true;
+    P.listen('items/tube', function (v) { N = v || {}; if (snsBox) { var o = snsBox; o.replaceWith(social()); } }, function () { heard = false; });
+  }
   function load(force) {
+    hear();
     if (busy || (force !== true && Date.now() - got < 3e5)) return; busy = true;
     Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json'), read(BASE + 'kakao.json').catch(function () { return {ch: {}, days: {}}; }), read(BASE + 'fondant.json').catch(function () { return null; })]).then(function (r) {
       busy = false; got = Date.now(); at = r[1].at; F = movies(r[4], r[3].mv); days = Object.assign({}, r[2], r[3].days); var seen = {};
@@ -56,8 +63,8 @@
     if (!L) return; var l = L.filter(function (c) { return st.group === '전체' || c.group === st.group; }), late = L.filter(function (c) { return c.late; }).length;
     info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
     var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
-    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
-      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), notes());
+    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['인스타그램·페이스북', '.t-sns'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), social(), notes());
   }
   function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
   function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
@@ -144,6 +151,49 @@
         h('div.scroll', {tabIndex: 0, role: 'region', 'aria-label': '카카오톡채널 수치 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['채널', '친구', '늘어난 친구', '소식', '마지막 소식'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.slice().sort(function (a, b) { return b.f - a.f; }).map(function (c) { var last = c.r.reduce(function (a, x) { return Math.max(a, x[2]); }, 0); return h('tr', null, h('th', {scope: 'row'}, out('https://pf.kakao.com/' + c.id, c.name)), h('td', null, full(c.f)), h('td', null, more(up(c, 0))), h('td', null, full(c.p)), h('td', null, last ? P.stamp(last).slice(0, 10) : '-')); })))),
         liked.length > 0 && h('h4', null, '최근 반응이 많은 소식'), liked.length > 0 && h('ol.t-videos', null, liked.slice(0, 5).map(function (x) { return h('li', null, out('https://pf.kakao.com/' + x[0].id + '/' + x[1][0], x[1][1] || '제목 없는 소식'), h('span.g-small', null, x[0].name + ' · 좋아요 ' + x[1][3] + ' · 댓글 ' + x[1][4] + ' · 공유 ' + x[1][5] + ' · ' + P.stamp(x[1][2]).slice(5, 10))); }))]
         : h('p', null, '아직 모은 수치가 없습니다.'));
+  }
+  /* 인스타그램·페이스북 */
+  function rec(k, d) { return (N || {})[k + '-' + d]; }
+  function daysOf(k) { return Object.keys(N || {}).filter(function (x) { return x.indexOf(k + '-') === 0 && N[x].v; }).map(function (x) { return x.slice(k.length + 1); }).sort(); }
+  function today() { var d = new Date(); return d.getFullYear() + P.two(d.getMonth() + 1) + P.two(d.getDate()); }
+  function social() {
+    var can = P.can('tube', 'edit'), all = {}; SNS.forEach(function (a) { daysOf(a.k).forEach(function (d) { all[d] = 1; }); }); var ds = Object.keys(all).sort().reverse(), late = ds.length ? Math.round((Date.parse(iso(today())) - Date.parse(iso(ds[0]))) / DAY) : 0;
+    // 바로 앞의 기록과 견준 값
+    function step(a, d) { var l = daysOf(a.k), i = l.indexOf(d); return i > 0 ? rec(a.k, d).v.f - rec(a.k, l[i - 1]).v.f : null; }
+    return snsBox = h('div.mp-panel.g-gap.t-sns', null, h('h3', null, '인스타그램·페이스북'), h('p.g-small', null, '두 곳은 허락 없는 자동 수집을 막아, 담당자가 화면에서 본 숫자를 적습니다. 일주일에 한 번 같은 요일에 적으면 변화를 견주기 좋습니다.' + (late > 10 ? ' 마지막으로 적은 지 ' + late + '일이 지났습니다.' : '')),
+      can && h('p', null, h('button.w-btn.on', {type: 'button', 'aria-haspopup': 'dialog', disabled: !N, onclick: function () { write(today()); }}, '수치 적기')),
+      ds.length ? [h('div.g-tiles', null, SNS.map(function (a) {
+        var l = daysOf(a.k), z = l[l.length - 1]; if (!z) return tile(a.name + ' 팔로워', '-', '아직 적은 수치가 없습니다');
+        var want = ago(z, st.span), b = l.filter(function (d) { return d <= want; }).pop() || l[0], v = rec(a.k, z).v; return tile(a.name + ' 팔로워', full(v.f) + '명', dot(z) + ' 기준' + (b !== z ? ' · ' + dot(b) + ' 뒤 ' + more(v.f - rec(a.k, b).v.f) : '') + (v.p != null ? ' · ' + a.two + ' ' + full(v.p) + a.unit : ''));
+      })), h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '인스타그램·페이스북 기록 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, h('th', {scope: 'col'}, '적은 날짜'), SNS.map(function (a) { return [h('th', {scope: 'col'}, a.name + ' 팔로워'), h('th', {scope: 'col'}, '늘어난 수'), h('th', {scope: 'col'}, a.two)]; }), can && h('th', {scope: 'col'}, '고치기'))),
+        h('tbody', null, ds.slice(0, st.old ? 999 : 10).map(function (d) { return h('tr', null, h('th', {scope: 'row'}, dot(d)), SNS.map(function (a) { var o = rec(a.k, d), v = o && o.v; return [h('td', null, v ? full(v.f) : '-'), h('td', null, v ? more(step(a, d)) : '-'), h('td', null, v && v.p != null ? full(v.p) : '-')]; }), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': dot(d) + ' 수치 고치기', onclick: function () { write(d); }}, '고치기'))); })))),
+        ds.length > 10 && h('button.g-chip', {type: 'button', onclick: function () { st.old = !st.old; snsBox.replaceWith(social()); }}, st.old ? '최근 10번만 보기' : ds.length + '번 모두 보기')]
+        : h('p', null, N ? '아직 적은 수치가 없습니다.' + (can ? ' 위의 단추를 눌러 첫 수치를 적어 주세요.' : '') : '기록을 불러오는 중입니다.'));
+  }
+  function iso(d) { return d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6); }
+  function write(first) {
+    var err = h('p.g-err', {role: 'alert'}), send = h('button.w-btn.on', {type: 'submit'}, '저장'), del = h('button.w-btn.is-del', {type: 'button', onclick: wipe}, '이 날짜 지우기'), inp = {}, note = h('p.g-small', {'aria-live': 'polite'});
+    var day = h('input.w-in', {type: 'date', value: iso(first), min: '2005-01-01', max: iso(today()), required: true, onchange: fill});
+    function at() { return day.value.replace(/-/g, ''); }
+    function box(id) { return inp[id] = h('input.w-in', {type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 13}); }
+    function fill() { var had = false; SNS.forEach(function (a) { var o = rec(a.k, at()); had = had || !!o; ['f', 'p'].forEach(function (x) { inp[a.k + x].value = o && o.v[x] != null ? full(o.v[x]) : ''; }); }); del.style.display = had ? '' : 'none'; note.textContent = had ? '이 날짜에 적어 둔 값입니다. 고쳐서 저장하면 바뀝니다.' : ''; err.textContent = ''; }
+    function store(m, text) { send.disabled = del.disabled = true; return P.done(P.write(m), text).then(function (ok) { send.disabled = del.disabled = false; if (ok) P.$('modal').close(); }); }
+    function wipe() { var d = at(), m = {}; P.ask(dot(d) + ' 수치를 지울까요?', '이 날짜에 적은 인스타그램과 페이스북 수치가 함께 지워집니다.', '지우기', true).then(function (yes) { if (!yes) return; SNS.forEach(function (a) { var o = rec(a.k, d); if (o) Object.assign(m, P.board.apply('tube', a.k + '-' + d, o.v, null, false, false, P.mail)); }); store(m, dot(d) + ' 수치를 지웠습니다.'); }); }
+    function save(e) {
+      e.preventDefault(); var d = at(), m = {}, odd = [], bad = '', any = false; if (!/^20\d{6}$/.test(d) || d > today()) bad = '날짜를 확인해 주세요.';
+      SNS.forEach(function (a) {
+        var v = {}; ['f', 'p'].forEach(function (x) { var t = inp[a.k + x].value.replace(/[,\s]/g, ''); if (!t) return; if (/^\d{1,10}$/.test(t)) v[x] = Number(t); else bad = bad || a.name + ' 칸에는 숫자만 적어 주세요. 1.2만은 12000으로 적습니다.'; });
+        var o = rec(a.k, d); if (v.f == null) { if (v.p != null || o) bad = bad || a.name + ' 팔로워 수를 적어 주세요.'; return; }
+        any = true; if (o && o.v.f === v.f && (o.v.p == null ? null : o.v.p) === (v.p == null ? null : v.p)) return;
+        var b = daysOf(a.k).filter(function (x) { return x < d; }).pop(), w = b && rec(a.k, b).v.f; if (w && Math.abs(v.f - w) > w * .3) odd.push(a.name + ' 팔로워가 ' + dot(b) + ' ' + full(w) + '명에서 ' + full(v.f) + '명으로 바뀝니다.');
+        Object.assign(m, P.board.apply('tube', a.k + '-' + d, o && o.v, v, false, false, P.mail));
+      });
+      if (bad || !any) { err.textContent = bad || '적은 수치가 없습니다.'; return; } if (!Object.keys(m).length) { P.$('modal').close(); return; }
+      (odd.length ? P.ask('숫자가 맞나요?', odd.join(' '), '맞습니다') : Promise.resolve(true)).then(function (yes) { if (yes) store(m, dot(d) + ' 수치를 저장했습니다.'); });
+    }
+    var form = h('form.g-form', {onsubmit: save, noValidate: true}, h('label.g-lab', null, h('span', null, '날짜'), day), note, SNS.map(function (a) { return h('section.t-form', null, h('h3', null, a.name + ' ', out(a.url, a.id + ' 열기')), h('div.g-fields', null, h('label.one', null, h('span', null, '팔로워'), box(a.k + 'f')), h('label.one', null, h('span', null, a.two + ' (선택)'), box(a.k + 'p')))); }), err,
+      h('div.g-foot', null, del, h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '취소'), send));
+    fill(); P.board.modal('인스타그램·페이스북 수치 적기', form, {sub: '한 곳만 적어도 됩니다. 같은 날짜에는 하나만 남습니다.'});
   }
   function notes() {
     return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));
