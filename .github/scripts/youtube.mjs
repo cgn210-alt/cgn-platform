@@ -1,10 +1,10 @@
-// 유튜브 공개 화면에 나온 채널 수치를 모아 now.json(지금 값)과 days.json(날짜별 값)에 적는다
+// 유튜브와 카카오톡채널의 공개 화면에 나온 수치를 모아 now.json(지금 값)과 days.json(날짜별 값)에 적는다
 // 쓰는 법: node youtube.mjs <channels.json> <저장 폴더>
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
-const [, , listFile, dir] = process.argv, list = JSON.parse(readFileSync(listFile, 'utf8')).channels;
+const [, , listFile, dir] = process.argv, {channels: list, kakao = []} = JSON.parse(readFileSync(listFile, 'utf8'));
 const load = f => existsSync(`${dir}/${f}`) ? JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')) : {};
 const now = load('now.json'), days = load('days.json'), at = Date.now(), day = new Date(at + 324e5).toISOString().slice(0, 10).replace(/-/g, '');
-const old = now.ch || {}, ch = {}; let good = 0;
+const old = now.ch || {}, ch = {}, kk = {}; let good = 0;
 
 async function get(u) {
   for (let i = 0; ; i++) {
@@ -35,6 +35,16 @@ async function one(c) {
   } catch (e) { console.log('영상 목록 실패', c.name, e.message); }
 }
 const wait = [...list]; await Promise.all([1, 2, 3].map(async () => { while (wait.length) await one(wait.shift()); }));
-console.log(`${good}/${list.length} 채널`);
+// 카카오톡채널: 친구 수, 소식 수, 최근 소식 [번호, 제목, 올린 때, 좋아요, 댓글, 공유]
+for (const c of kakao) {
+  const o = kk[c.id] = {...(now.kk || {})[c.id]}, base = 'https://pf.kakao.com/rocket-web/web/';
+  try {
+    const p = JSON.parse(await get(base + 'v2/profiles/' + c.id)).cards.find(x => x.type === 'profile').profile;
+    if (!Number.isFinite(p.friend_count)) throw new Error('친구 수가 없음');
+    Object.assign(o, {f: p.friend_count, p: p.viewable_post_count || 0, at}); (days[c.id] ||= {})[day] = [o.f, o.p];
+    o.r = JSON.parse(await get(`${base}profiles/${c.id}/posts`)).items.slice(0, 10).map(x => [x.id, x.title || '', x.published_at, x.like_count || 0, x.comment_count || 0, x.share_count || 0]);
+  } catch (e) { console.log('카카오 실패', c.name, e.message); }
+}
+console.log(`${good}/${list.length} 채널, 카카오 ${Object.values(kk).filter(o => o.at === at).length}/${kakao.length}`);
 if (good < list.length / 2) { console.error('절반 넘게 실패해 저장하지 않습니다'); process.exit(1); }
-writeFileSync(`${dir}/now.json`, JSON.stringify({at, ch})); writeFileSync(`${dir}/days.json`, JSON.stringify(days));
+writeFileSync(`${dir}/now.json`, JSON.stringify({at, ch, kk})); writeFileSync(`${dir}/days.json`, JSON.stringify(days));

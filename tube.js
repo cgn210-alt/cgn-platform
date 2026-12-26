@@ -1,8 +1,8 @@
-// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 유튜브 밖의 시청 통로
-// 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 모두 유튜브에 공개된 숫자다
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 카카오톡채널, 유튜브 밖의 시청 통로
+// 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
-  var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, days = {}, dates = [], at = 0, got = 0, busy = false;
+  var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], days = {}, dates = [], at = 0, got = 0, busy = false;
   P.pages.tube = {make: make, refresh: function () {}, open: load};
   var BY = {s: '구독자', v: '누적 조회수', avg: '최근 영상 평균 조회', rate: '구독자 대비 시청', up: '늘어난 조회'}, WHAT = ['구독자', '조회수', '동영상 수'];
   var OUT = [
@@ -20,6 +20,7 @@
       busy = false; got = Date.now(); at = r[1].at; days = r[2]; var seen = {};
       Object.keys(days).forEach(function (k) { Object.keys(days[k]).forEach(function (d) { seen[d] = 1; }); }); dates = Object.keys(seen).sort();
       L = r[0].channels.map(function (c) { var o = r[1].ch[c.id] || {}; return Object.assign({}, c, {s: o.s || 0, v: o.v || 0, n: o.n || 0, r: o.r || [], late: o.at && at - o.at > DAY ? o.at : 0}, recent(o)); });
+      K = (r[0].kakao || []).map(function (c) { var o = (r[1].kk || {})[c.id] || {}; return Object.assign({}, c, {f: o.f || 0, p: o.p || 0, r: o.r || [], at: o.at || 0}); });
       draw();
     }).catch(function () { busy = false; info.replaceChildren('수치를 불러오지 못했습니다. ', again()); });
   }
@@ -51,7 +52,7 @@
     info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
     var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
     box.replaceChildren(h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
-      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), notes());
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), kakao(), notes());
   }
   function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
   function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
@@ -100,6 +101,17 @@
   function detail(c) {
     P.board.modal(c.name, h('div', null, h('p', null, out(url(c), '유튜브에서 채널 열기', '.w-btn.on.t-go')), h('div.g-tiles', null, tile('구독자', big(c.s) + '명', '늘어난 수 ' + more(up(c, 0))), tile('조회수', big(c.v) + '회', '늘어난 수 ' + more(up(c, 1))), tile('동영상', full(c.n) + '개', '늘어난 수 ' + more(up(c, 2))), tile('최근 영상 평균 조회', c.k ? big(c.avg) + '회' : '-', c.k ? '구독자의 ' + say('rate', c.rate) : '최근 ' + FRESH + '일 영상 없음')),
       c.r.length > 0 && h('h3', null, '최근 올린 영상'), c.r.length > 0 && videos(c.r.map(function (x) { return [c, x]; }), false)), {sub: c.group, wide: true});
+  }
+  /* 카카오톡채널 */
+  function kakao() {
+    var l = K.filter(function (c) { return c.at; }), posts = []; if (!K.length) return '';
+    l.forEach(function (c) { c.r.forEach(function (x) { if (at - x[2] < FRESH * DAY) posts.push([c, x]); }); }); var liked = posts.filter(function (x) { return x[1][3] + x[1][4] + x[1][5]; }).sort(function (a, b) { return b[1][3] + b[1][4] + b[1][5] - a[1][3] - a[1][4] - a[1][5]; });
+    var old = l.filter(function (c) { return at - c.at > DAY; }).length, u = l.map(function (c) { return up(c, 0); }), any = u.some(function (x) { return x !== null; }), base = Object.keys(days[(l[0] || {}).id] || {}).sort()[0], since = any ? (base > from() ? base : from()) : '';
+    return h('div.mp-panel.g-gap.t-kakao', null, h('h3', null, '카카오톡채널'), h('p.g-small', null, '채널 이름을 누르면 카카오톡채널이 열립니다. 메시지를 열어 본 수와 소식 조회수는 채널 관리자센터에서만 볼 수 있습니다.' + (old ? ' ' + old + '곳은 하루 넘게 갱신되지 않았습니다.' : '')),
+      l.length ? [h('div.g-tiles', null, tile('친구 합계', full(sum(l, function (c) { return c.f; })) + '명', any ? dot(since) + ' 뒤 ' + more(sum(u, function (x) { return x; })) + '명' : '변화는 내일부터 나옵니다'), tile('최근 ' + FRESH + '일 소식 반응', full(sum(posts, function (x) { return x[1][3] + x[1][4] + x[1][5]; })) + '건', '좋아요·댓글·공유, 소식 ' + posts.length + '개 (채널마다 최대 10개)')),
+        h('div.scroll', {tabIndex: 0, role: 'region', 'aria-label': '카카오톡채널 수치 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['채널', '친구', '늘어난 친구', '소식', '마지막 소식'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.slice().sort(function (a, b) { return b.f - a.f; }).map(function (c) { var last = c.r.reduce(function (a, x) { return Math.max(a, x[2]); }, 0); return h('tr', null, h('th', {scope: 'row'}, out('https://pf.kakao.com/' + c.id, c.name)), h('td', null, full(c.f)), h('td', null, more(up(c, 0))), h('td', null, full(c.p)), h('td', null, last ? P.stamp(last).slice(0, 10) : '-')); })))),
+        liked.length > 0 && h('h4', null, '최근 반응이 많은 소식'), liked.length > 0 && h('ol.t-videos', null, liked.slice(0, 5).map(function (x) { return h('li', null, out('https://pf.kakao.com/' + x[0].id + '/' + x[1][0], x[1][1] || '제목 없는 소식'), h('span.g-small', null, x[0].name + ' · 좋아요 ' + x[1][3] + ' · 댓글 ' + x[1][4] + ' · 공유 ' + x[1][5] + ' · ' + P.stamp(x[1][2]).slice(5, 10))); }))]
+        : h('p', null, '아직 모은 수치가 없습니다.'));
   }
   function notes() {
     return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));
