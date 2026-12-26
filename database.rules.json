@@ -1,0 +1,126 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "platform": {
+      ".read": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())",
+      "master": {
+        ".write": false
+      },
+      "meta": {
+        ".read": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists())",
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())"
+      },
+      "teams": {
+        ".read": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists())",
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())"
+      },
+      "users": {
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())",
+        "$key": {
+          ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && auth.token.email.toLowerCase().replace('.', ',') == $key",
+          ".validate": "newData.child('email').isString() && $key.endsWith('@cgnmail,net') && newData.child('email').val().replace('.', ',') == $key",
+          "perms": {
+            "$board": {
+              ".validate": "newData.val() == 'view' || newData.val() == 'propose' || newData.val() == 'edit'"
+            }
+          }
+        }
+      },
+      "boards": {
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())",
+        "$board": {
+          ".read": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && (root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'view' || root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'propose' || root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'edit'))"
+        }
+      },
+      "views": {
+        "$board": {
+          ".read": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && (root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'view' || root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'propose' || root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'edit'))",
+          ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())",
+          ".validate": "newData.isString()"
+        }
+      },
+      "items": {
+        "$board": {
+          ".read": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && (root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'view' || root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'propose' || root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'edit'))",
+          "$id": {
+            ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && (root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'edit'))",
+            ".validate": "newData.child('at').isNumber() && newData.child('v').hasChildren() && ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || newData.child('by').val() == auth.token.email.toLowerCase())"
+          }
+        }
+      },
+      "private": {
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())"
+      },
+      "gone": {
+        "$board": {
+          "$id": {
+            ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && (root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'edit'))",
+            ".validate": "newData.isNumber()"
+          }
+        }
+      },
+      "log": {
+        "$board": {
+          ".indexOn": [
+            "item"
+          ],
+          "$id": {
+            ".write": "!data.exists() && newData.exists() && ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && (root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child($board).val() == 'edit')))",
+            ".validate": "newData.child('at').isNumber() && newData.child('item').isString() && ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (newData.child('by').val() == auth.token.email.toLowerCase() && !newData.child('ok').exists()))"
+          }
+        }
+      },
+      "requests": {
+        "$key": {
+          ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && auth.token.email.toLowerCase().replace('.', ',') == $key",
+          "$id": {
+            ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && auth.token.email.toLowerCase().replace('.', ',') == $key && ((!data.exists() && newData.exists()) || (data.child('status').val() == 'wait' && !newData.exists())))",
+            ".validate": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (newData.child('by').val() == auth.token.email.toLowerCase() && newData.child('status').val() == 'wait' && newData.child('at').isNumber() && newData.child('item').isString() && newData.child('board').isString() && !newData.child('doneAt').exists() && (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && (root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child(newData.child('board').val()).val() == 'propose' || root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('perms').child(newData.child('board').val()).val() == 'edit')))"
+          }
+        }
+      },
+      "worklog": {
+        "$key": {
+          ".read": "(auth != null && auth.token.email_verified == true && $key == auth.token.email.toLowerCase().replace('.', ',') && ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))) || ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) && root.child('platform/teams').child(root.child('platform/users').child($key).child('team').val()).child('leads').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+          "days": {
+            "$date": {
+              ".write": "(auth != null && auth.token.email_verified == true && $key == auth.token.email.toLowerCase().replace('.', ',') && ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists())))",
+              ".validate": "$date.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.child('items').isString() && newData.child('items').val().length < 60000"
+            }
+          },
+          "state": {
+            "now": {
+              ".write": "(auth != null && auth.token.email_verified == true && $key == auth.token.email.toLowerCase().replace('.', ',') && ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || (auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists())))",
+              ".validate": "newData.child('start').isNumber() && newData.child('title').isString()"
+            }
+          }
+        }
+      },
+      "review": {
+        "$team": {
+          "$month": {
+            ".read": "((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) && root.child('platform/teams').child($team).child('leads').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+            "lead": {
+              ".write": "((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) && root.child('platform/teams').child($team).child('leads').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+              ".validate": "newData.child('by').val() == auth.token.email.toLowerCase() && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 3000))"
+            },
+            "master": {
+              ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val())",
+              ".validate": "(!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 3000))"
+            }
+          }
+        }
+      },
+      "open": {
+        "$team": {
+          "$month": {
+            ".read": "((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) && root.child('platform/teams').child($team).child('leads').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true) || ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).child('team').val() == $team)",
+            ".write": "(auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == root.child('platform/master').val()) || ((auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().endsWith('@cgnmail.net') && root.child('platform/users').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) && root.child('platform/teams').child($team).child('leads').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+            ".validate": "newData.child('sum').isString() && newData.child('sum').val().length < 30000"
+          }
+        }
+      }
+    }
+  }
+}
