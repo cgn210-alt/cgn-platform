@@ -144,6 +144,15 @@
       sheet('퐁당 가입자수와 주간 이용 표', '.t-few.t-join', ['기간', '누적 가입자', '앞 주보다', '접속자', '조회수'], l.map(function (x, i) { return [x[0].slice(0, 4) + '년 ' + x[1], full(x[2]), grew(i), num(x[3]), num(x[4])]; })), h('p.g-small', null, '출처: ' + D.fondant.src + '. 접속자는 한 주 동안 여러 번 들어와도 한 명으로 셉니다. 기록이 없으면 -로 둡니다.')];
   }
   /* 퐁당 앱 */
+  // 매일 모은 앱 설치와 콘텐츠 수를 주별로 묶는다. 어느 하루 못 모은 값은 그 주의 다른 날 값을 쓴다
+  function appWeeks() {
+    var W = {}; Object.keys(F.days).sort().forEach(function (d) { var w = W[monday(d)] = W[monday(d)] || []; F.days[d].forEach(function (v, i) { if (v != null) w[i] = v; }); });
+    var all = Object.keys(W).sort().reverse(); if (!all.length) return '';
+    return [h('h4', null, '앱 설치와 콘텐츠 주별 변화'), sheet('퐁당 앱 설치와 콘텐츠 주별 표', '.t-few.t-week', ['기간', '늘어난 설치', '늘어난 영상', '안드로이드 누적 설치', '시리즈', '영화', '영상 전체'], all.map(function (m) {
+      var a = W[m], b = W[ago(m, 7)] || []; function num(i) { return a[i] != null ? full(a[i]) : '-'; } function grew(i) { return a[i] != null && b[i] != null ? more(a[i] - b[i]) : '-'; }
+      return [weekName(m), grew(0), grew(5), num(0), num(3), num(4), num(5)];
+    })), h('p.g-small', null, '한 주는 월요일부터 일요일까지이고, 그 주에 마지막으로 모은 값입니다. ' + dot(Object.keys(F.days).sort()[0]) + '부터 모으기 시작했습니다. 아이폰 설치 수는 애플이 공개하지 않습니다.')];
+  }
   function fondant() {
     if (!F) return ''; var n = F.now, ds = Object.keys(F.days).sort(), last = ds[ds.length - 1], want = ago(last, st.span), b = ds.filter(function (d) { return d <= want; }).pop() || ds[0], two = b !== last;
     // 칸의 순서: 설치, 구글 평가, 애플 평가, 시리즈, 영화, 회차
@@ -157,7 +166,7 @@
       }))) : '';
     }
     return fonBox = h('div.mp-panel.g-gap.t-fondant', null, h('h3', null, '퐁당 앱'), h('p.g-small', null, P.stamp(F.at) + ' 기준. ' + (D && D.fondant ? '가입자수와 주간 이용은 주간보고에서 옮깁니다. ' : '가입자, ') + '하루 이용자, 콘텐츠별 재생 수는 공개되지 않아 퐁당 관리자만 볼 수 있습니다.' + (late.length ? ' 하루 넘게 갱신되지 않은 값: ' + late.join(', ') : '')),
-      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', grew(0)), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('시리즈', full(n.pg || 0) + '편', grew(3)), tile('영화', (n.mv ? full(n.mv) + '편' : '-'), grew(4)), tile('영상 전체', full(n.md || 0) + '개', grew(5))), joined(),
+      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', grew(0)), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('시리즈', full(n.pg || 0) + '편', grew(3)), tile('영화', (n.mv ? full(n.mv) + '편' : '-'), grew(4)), tile('영상 전체', full(n.md || 0) + '개', grew(5))), joined(), appWeeks(),
       h('h4', null, '퐁당에서 많이 보는 콘텐츠'), h('p.g-small', null, '퐁당이 보여 주는 인기 순위 그대로입니다. 순위만 공개되고 재생 수는 나오지 않습니다.' + (had ? ' 화살표는 ' + dot(had) + '과 견준 것입니다.' : '')),
       h('div.t-ranks', null, list('시리즈 10위', F.rank.v, 0), list('영화 10위', F.rank.m, 1), list('실시간 채널 10위', F.rank.c, 2)));
   }
