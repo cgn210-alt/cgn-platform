@@ -1,15 +1,15 @@
 {
-  "about": "방송미디어통신위원회 유료방송 가입자 수(6개월 평균). 새 발표가 나오면 halves 맨 앞에 그 반기를, 각 now 맨 앞에 그 반기의 가입자 수를 넣는다. part는 일부 지역에서만 나오는 곳이라 합계에서 뺀다",
+  "about": "방송미디어통신위원회 유료방송 가입자 수(6개월 평균). 새 발표가 나오면 halves 맨 앞에 그 반기를, 각 now 맨 앞에 그 반기의 가입자 수를 넣는다. part는 일부 지역에서만 나오는 곳이라 합계에서 뺀다. key는 시청률 기록(items/tube)과 이어지므로 바꾸지 않는다",
   "halves": [
     {"name": "2026년 상반기", "told": "2026.11.27", "all": 36046096, "src": [["전자신문", "https://www.etnews.com/20261127000232"], ["테크M", "https://www.techm.kr/news/articleView.html?idxno=157868"]]},
     {"name": "2025년 하반기", "told": "2026.05.29", "all": 36150070, "src": [["KDI 게시 보도자료", "https://eiec.kdi.re.kr/policy/materialView.do?num=281862"]]}
   ],
   "rows": [
-    {"name": "KT 지니TV (올레TV)", "kind": "IPTV", "no": "237번", "now": [9151389, 9123463]},
-    {"name": "SK Btv", "kind": "IPTV", "no": "292번", "now": [6730553, 6691354]},
-    {"name": "LG U+ tv", "kind": "IPTV", "no": "271번", "now": [5753555, 5720439]},
-    {"name": "LG 헬로비전", "kind": "케이블", "no": "288번", "now": [3337145, 3391130]},
-    {"name": "딜라이브", "kind": "케이블", "no": "304번", "now": [1783386, 1825846]},
-    {"name": "HCN", "kind": "케이블", "no": "550번", "part": "서울 서초구", "now": [1222811, 1238976]}
+    {"key": "kt", "short": "KT", "name": "KT 지니TV (올레TV)", "kind": "IPTV", "no": "237번", "now": [9151389, 9123463]},
+    {"key": "skb", "short": "SK Btv", "name": "SK Btv", "kind": "IPTV", "no": "292번", "now": [6730553, 6691354]},
+    {"key": "lgu", "short": "LG U+", "name": "LG U+ tv", "kind": "IPTV", "no": "271번", "now": [5753555, 5720439]},
+    {"key": "hello", "short": "헬로비전", "name": "LG 헬로비전", "kind": "케이블", "no": "288번", "now": [3337145, 3391130]},
+    {"key": "dlive", "short": "딜라이브", "name": "딜라이브", "kind": "케이블", "no": "304번", "now": [1783386, 1825846]},
+    {"key": "hcn", "short": "HCN", "name": "HCN", "kind": "케이블", "no": "550번", "part": "서울 서초구", "now": [1222811, 1238976]}
   ]
 }
