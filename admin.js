@@ -58,16 +58,19 @@
   /* 게시판과 칸 */
   function boards() {
     var name = h('input.w-in', {required: true, maxLength: 20, placeholder: '새 게시판 이름', 'aria-label': '새 게시판 이름'}), base = {none: '안 보임', view: '보기', propose: '승인 후 수정', edit: '바로 수정'};
-    return h('div', null, h('p.g-small', null, '게시판과 칸을 여기에서 늘리고 바꿉니다. 칸을 숨겨도 적어 둔 내용은 남습니다. 새 게시판은 권한을 준 사람에게만 보입니다.'),
+    return h('div', null, h('p.g-small', null, '게시판과 칸을 여기에서 늘리고 바꿉니다. 칸을 숨겨도 적어 둔 내용은 남습니다. 새 게시판은 권한을 준 사람에게만 보입니다. 아래 기본 권한은 앞으로 등록하는 사람에게 처음 주는 권한이며, 이미 등록한 사람의 권한은 ‘사람과 권한’에서 바꿉니다.'),
       h('form.g-tools', {onsubmit: function (e) {
         e.preventDefault(); var id = 'b' + Date.now().toString(36), m = {}, nm = name.value.trim(); if (P.sorted(P.boards).some(function (b) { return P.boards[b].name === nm; })) return P.say('같은 이름의 게시판이 있습니다.', true);
         m['boards/' + id] = {name: nm, kind: 'items', order: Object.keys(P.boards).length + 1, base: 'none', title: 'title', fields: {title: {label: '제목', type: 'text', order: 1, need: true}, note: {label: '내용', type: 'long', order: 2}}}; pickBoard = id; save(m, '게시판을 만들었습니다. 칸을 더한 뒤 사람과 권한에서 볼 사람을 정해 주세요.');
       }}, name, h('button.w-btn.on', null, '게시판 추가')),
-      h('ul.g-edit', null, P.sorted(P.boards).map(function (b, i, l) {
-        var d = P.boards[b];
-        return h('li' + (d.off ? '.off' : ''), null, field(d.name, d.name + ' 이름', function (v) { if (v) put(b, 'name', v); }, {maxLength: 20}), h('label.g-lab', null, '새로 등록한 사람의 권한', select(d.base || 'none', d.name + ' 기본 권한', d.kind === 'items' ? base : {none: base.none, view: base.view}, function (v) { put(b, 'base', v); })),
-          h('button.w-btn', {type: 'button', disabled: !i, 'aria-label': d.name + ' 위로', onclick: function () { swap('boards/', l, i); }}, '↑'), d.kind === 'items' ? h('button.w-btn' + (pickBoard === b ? '.on' : ''), {type: 'button', 'aria-expanded': String(pickBoard === b), onclick: function () { pickBoard = pickBoard === b ? '' : b; A.draw(); }}, '칸 고치기') : h('span.g-small', null, '자료를 올려 보는 게시판'),
-          h('button.w-btn', {type: 'button', onclick: function () { put(b, 'off', d.off ? null : true); }}, d.off ? '다시 쓰기' : '보관'), pickBoard === b && fields(b, d));
+      h('div.g-bhead', {'aria-hidden': 'true'}, ['순서', '게시판 이름', '새로 등록한 사람의 기본 권한', '칸', '보관'].map(function (t) { return h('span', null, t); })),
+      h('ul.g-edit.g-boards', null, P.sorted(P.boards).map(function (b, i, l) {
+        var d = P.boards[b], now = d.base || 'none', can = d.kind === 'items' ? ['none', 'view', 'propose', 'edit'] : ['none', 'view'];
+        return h('li' + (d.off ? '.off' : ''), null, h('button.w-btn', {type: 'button', disabled: !i, 'aria-label': d.name + ' 위로', title: '위로 옮기기', onclick: function () { swap('boards/', l, i); }}, '↑'),
+          field(d.name, d.name + ' 이름', function (v) { if (v) put(b, 'name', v); }, {maxLength: 20}),
+          h('div.g-lv', {role: 'group', 'aria-label': d.name + ' 기본 권한'}, can.map(function (v) { return h('button.w-btn' + (v === now ? '.on' : '') + (v === 'none' ? '.no' : ''), {type: 'button', 'aria-pressed': String(v === now), onclick: function () { if (v !== now) put(b, 'base', v); }}, base[v]); }), d.kind !== 'items' && h('span.g-small', null, '보기만 하는 게시판')),
+          d.kind === 'items' ? h('button.w-btn' + (pickBoard === b ? '.on' : ''), {type: 'button', 'aria-label': d.name + ' 칸 고치기', 'aria-expanded': String(pickBoard === b), onclick: function () { pickBoard = pickBoard === b ? '' : b; A.draw(); }}, '칸 고치기') : h('span.g-none'),
+          h('button.w-btn', {type: 'button', 'aria-label': d.name + (d.off ? ' 다시 쓰기' : ' 보관'), onclick: function () { put(b, 'off', d.off ? null : true); }}, d.off ? '다시 쓰기' : '보관'), pickBoard === b && fields(b, d));
       })));
     function put(b, k, v) { var m = {}; m['boards/' + b + '/' + k] = v; save(m, '저장했습니다.'); }
   }
@@ -75,12 +78,12 @@
     var label = h('input.w-in', {required: true, maxLength: 40, placeholder: '새 칸 이름', 'aria-label': '새 칸 이름'}), type = select('text', '새 칸 종류', P.TYPES, function () {}), fixed = P.BOARDS[b] ? P.BOARDS[b].fields : {};
     function put(f, k, v) { var m = {}; m['boards/' + b + '/fields/' + f + '/' + k] = v; save(m, '저장했습니다.'); }
     return h('div.g-fieldbox', null, h('p.g-small', null, P.BOARDS[b] ? '처음부터 있던 칸은 전용 화면이 쓰므로 숨길 수 없습니다. 이름과 고르기 내용은 바꿀 수 있고, 흐리게 보이는 내용은 색과 집계에 쓰여 바꿀 수 없습니다. 새 칸은 목록과 한 건 보기에 나옵니다.' : '칸 종류는 만든 뒤에 바꿀 수 없습니다. 다른 종류가 필요하면 새 칸을 만들고 예전 칸을 숨겨 주세요.'),
-      h('ul.g-edit', null, P.fieldsOf(d, true).map(function (f, i, l) {
+      h('ul.g-edit.g-flds', null, P.fieldsOf(d, true).map(function (f, i, l) {
         var x = d.fields[f];
         return h('li' + (x.off ? '.off' : ''), null, field(x.label, x.label + ' 칸 이름', function (v) { if (v) put(f, 'label', v); }, {maxLength: 40}), h('span.g-small', null, P.TYPES[x.type]),
-          x.type === 'select' && field((x.opts || []).join(', '), x.label + ' 고르기 내용', function (v) { var o = Array.from(new Set(v.split(',').map(function (s) { return s.trim(); }).filter(Boolean))); if (o.length) put(f, 'opts', o); }, {maxLength: 500, placeholder: '쉼표로 나눠 적기', disabled: !!(fixed[f] && fixed[f].lock), title: fixed[f] && fixed[f].lock ? '전용 화면의 색과 집계가 쓰는 값이라 바꿀 수 없습니다.' : null}),
+          x.type !== 'select' ? h('span.g-none') : field((x.opts || []).join(', '), x.label + ' 고르기 내용', function (v) { var o = Array.from(new Set(v.split(',').map(function (s) { return s.trim(); }).filter(Boolean))); if (o.length) put(f, 'opts', o); }, {maxLength: 500, placeholder: '쉼표로 나눠 적기', disabled: !!(fixed[f] && fixed[f].lock), title: fixed[f] && fixed[f].lock ? '전용 화면의 색과 집계가 쓰는 값이라 바꿀 수 없습니다.' : null}),
           h('label.chk', null, h('input', {type: 'checkbox', checked: !!x.need, disabled: f === d.title, onchange: function () { put(f, 'need', this.checked || null); }}), h('span', null, '꼭 적기')),
-          h('button.w-btn', {type: 'button', disabled: !i, 'aria-label': x.label + ' 위로', onclick: function () { swap('boards/' + b + '/fields/', l, i); }}, '↑'), !fixed[f] && f !== d.title && h('button.w-btn', {type: 'button', onclick: function () { put(f, 'off', x.off ? null : true); }}, x.off ? '다시 쓰기' : '숨기기'));
+          h('button.w-btn', {type: 'button', disabled: !i, 'aria-label': x.label + ' 위로', onclick: function () { swap('boards/' + b + '/fields/', l, i); }}, '↑'), fixed[f] || f === d.title ? h('span.g-none') : h('button.w-btn', {type: 'button', onclick: function () { put(f, 'off', x.off ? null : true); }}, x.off ? '다시 쓰기' : '숨기기'));
       })), h('form.g-tools', {onsubmit: function (e) { e.preventDefault(); var x = {label: label.value.trim(), type: type.value, order: Object.keys(d.fields).length + 1}, m = {}; if (x.type === 'select') x.opts = ['항목 1']; m['boards/' + b + '/fields/f' + Date.now().toString(36)] = x; save(m, x.type === 'select' ? '칸을 더했습니다. 고를 내용을 적어 주세요.' : '칸을 더했습니다.'); }}, label, type, h('button.w-btn.on', null, '칸 추가')));
   }
 
