@@ -1,10 +1,10 @@
-// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 사람이 적는 인스타그램·페이스북, CGN 웹사이트, IPTV·케이블 가입자, 위성방송과 그 이력, 드림온플러스, 유튜브 밖의 시청 통로
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 사람이 적는 인스타그램·페이스북, CGN 웹사이트, IPTV·케이블 가입자, 위성방송과 그 이력, 드림온플러스, 드림온브릿지, 유튜브 밖의 시청 통로
 // 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 카카오톡채널은 국내 PC에서 도는 kakao.mjs가 같은 가지에 올린다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
   var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], F = null, TV = null, days = {}, dates = [], at = 0, got = 0, busy = false;
   // 인스타그램과 페이스북은 허락 없는 자동 수집을 막으므로 담당자가 적는다. 기록은 items/tube/<계정>-<날짜>에 {f: 팔로워, p: 둘째 값}으로 둔다
-  var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null, webBox = null, tvBox = null, D = null, satBox = null, dreamBox = null; // 달마다 적는 값은 items/tube/web-<연월>에 {f: 방문자, p: 페이지 조회}, tv-<연월>에 {b: {방송사 key: 시청률}, f: 전체 시청률, p: 시청자 수, s: 자료 이름}으로 둔다
+  var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null, webBox = null, tvBox = null, D = null, satBox = null, dreamBox = null, bridgeBox = null; // 달마다 적는 값은 items/tube/web-<연월>에 {f: 방문자, p: 페이지 조회}, tv-<연월>에 {b: {방송사 key: 시청률}, f: 전체 시청률, p: 시청자 수, s: 자료 이름}으로 둔다
   P.pages.tube = {make: make, refresh: function () {}, open: load};
   var BY = {s: '구독자', v: '누적 조회수', avg: '최근 영상 평균 조회', rate: '구독자 대비 시청', up: '늘어난 조회'}, WHAT = ['구독자', '조회수', '동영상 수'];
   var OUT = [
@@ -21,7 +21,7 @@
     P.listen('items/tube', function (v) { N = v || {}; if (snsBox) { var o = snsBox; o.replaceWith(social()); } if (webBox) { var w = webBox; w.replaceWith(site()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } }, function () { heard = false; });
   }
   function past() {
-    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } }).catch(function () {});
+    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } if (bridgeBox) { var c = bridgeBox; c.replaceWith(bridge()); } }).catch(function () {});
   }
   function load(force) {
     hear(); past();
@@ -66,8 +66,8 @@
     if (!L) return; var l = L.filter(function (c) { return st.group === '전체' || c.group === st.group; }), late = L.filter(function (c) { return c.late; }).length;
     info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
     var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
-    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['인스타그램·페이스북', '.t-sns'], ['CGN 웹사이트', '.t-web'], ['IPTV·케이블', '.t-tv'], ['위성방송', '.t-sat'], ['드림온플러스', '.t-dream'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
-      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), social(), site(), cable(), sat(), dream(), notes());
+    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['인스타그램·페이스북', '.t-sns'], ['CGN 웹사이트', '.t-web'], ['IPTV·케이블', '.t-tv'], ['위성방송', '.t-sat'], ['드림온플러스', '.t-dream'], ['드림온브릿지', '.t-bridge'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), social(), site(), cable(), sat(), dream(), bridge(), notes());
   }
   function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
   function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
@@ -264,7 +264,7 @@
         h('tbody', null, ms.slice(0, 13).map(function (m) { var o = rec('tv', m).v; return h('tr', null, h('th', {scope: 'row'}, mon(m)), cols.map(function (c) { var x = get(m, c.key); return h('td', null, x != null ? [x + '%', h('span.g-small.t-kind', null, step(m, c.key))] : '-'); }), h('td', null, o.p != null ? full(o.p) : '-'), h('td.t-src', null, o.s || '-'), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': mon(m) + ' 시청률 고치기', onclick: function () { visit('tv', m); }}, '고치기'))); }))))
         : h('p', null, N ? '아직 적은 시청률이 없습니다.' : '기록을 불러오는 중입니다.')];
   }
-  /* 위성방송: 안테나로 바로 받아 보는 무료 방송이라 시청자를 셀 수 없다. 지금 위성이 바뀌면 tv.json의 sat을 고친다. 이력과 드림온플러스는 내부 자료라 views/tube에만 두고, 권한이 있는 사람만 읽는다 */
+  /* 위성방송: 안테나로 바로 받아 보는 무료 방송이라 시청자를 셀 수 없다. 지금 위성이 바뀌면 tv.json의 sat을 고친다. 이력과 드림온플러스, 드림온브릿지는 내부 자료라 views/tube에만 두고, 권한이 있는 사람만 읽는다 */
   function sheet(name, cls, head, rows) { return h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': name}, h('table.t-table' + cls, null, h('thead', null, h('tr', null, head.map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, rows.map(function (r) { return h('tr', null, r.map(function (x, i) { return h(i ? 'td' : 'th', i ? null : {scope: 'row'}, x); })); })))); }
   function pairs(l) { return h('dl.t-pairs', null, l.map(function (x) { return h('div', null, h('dt', null, x[0]), h('dd', null, x[1])); })); }
   function sat() {
@@ -282,6 +282,14 @@
       h('h4', null, '배포와 재고'), sheet('드림온플러스 배포와 재고 표', '.t-few', ['보고일', '배포 누계', '재고'], o.log.slice().reverse().map(function (x) { return [x[0], x[1] === null ? '-' : full(x[1]) + '대', full(x[2]) + '대']; })),
       h('h4', null, '지역별 배포 (' + o.area.day + ')'), sheet('드림온플러스 지역별 배포 표', '.t-few', ['받은 곳', '대수'], a.map(function (x) { return [x[0], full(x[1]) + '대']; }).concat([['합계', full(all) + '대']])), h('p.g-small', null, '수신기 교체 비용을 셈하려고 정리한 수라 배포 누계보다 적습니다.'),
       h('h4', null, '지나온 일'), pairs(o.years), h('p.g-small', null, '출처: ' + o.src));
+  }
+  // 드림온브릿지는 선교지 보안 때문에 이름과 나라를 넣지 않고 합계만 둔다
+  function bridge() {
+    if (!D || !D.bridge) return bridgeBox = h('div.t-bridge.hide'); var o = D.bridge, z = o.log[o.log.length - 1];
+    return bridgeBox = h('div.mp-panel.g-gap.t-sat.t-bridge', null, h('h3', null, '드림온브릿지'), h('p.g-small', null, o.what + ' ', out(o.url, '홈페이지')),
+      h('div.g-tiles', null, tile('신청', z[1] + '명', z[0] + ' 보고 · 신규 신청 ' + z[2] + '명 포함'), tile('설치 진행 중', z[3] + '명', '장비 구매나 개통을 기다리는 중'), tile('설치 완료', z[4] + '명', '설치를 마친 선교사')),
+      h('h4', null, '신청과 설치 현황'), sheet('드림온브릿지 신청과 설치 현황 표', '.t-few', ['보고일', '전체', '신규', '진행', '완료'], o.log.slice().reverse().map(function (x) { return x.map(function (v, i) { return i ? v + '명' : v; }); })), h('p.g-small', null, '선교지 보안을 위해 이름과 나라는 넣지 않고 합계만 둡니다.'),
+      h('h4', null, '지원 방법'), pairs(o.how), h('h4', null, '지나온 일'), pairs(o.years), h('p.g-small', null, '출처: ' + o.src));
   }
   function notes() {
     return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));
