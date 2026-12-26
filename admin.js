@@ -87,7 +87,7 @@
   /* 자료 */
   function data() {
     var file = h('input', {type: 'file', accept: '.json', 'aria-label': '플랫폼자료.json 고르기', style: 'max-width:100%', onchange: function () { upload(this); }}), kinds = P.meta.kinds || P.KINDS, box = {};
-    return h('div', null, h('div.mp-panel.g-gap', null, h('h3', null, '자료 올리기'), h('p.g-small', null, '‘플랫폼자료.json’을 올리면 보기 게시판(일정, 로드맵, 주간회의 보고서, 연간 누적, 예산, 기본 기획)은 새 자료로 바뀝니다. 한 건씩 고치는 게시판에는 없던 항목만 더하며, 여기에서 고치거나 지운 항목은 건드리지 않습니다.'), file),
+    return h('div', null, h('div.mp-panel.g-gap', null, h('h3', null, '자료 올리기'), h('p.g-small', null, '‘플랫폼자료.json’을 올리면 보기 게시판(일정, 로드맵, 주간회의 보고서, 연간 누적, 예산, 기본 기획)은 새 자료로 바뀝니다. 한 건씩 고치는 게시판에는 없던 항목만 더하고, 스토리보드는 비어 있는 칸도 채웁니다. 여기에서 적어 둔 내용과 지운 항목은 건드리지 않습니다.'), file),
       h('div.mp-panel.g-gap', null, h('h3', null, '업무일지의 업무 종류'), h('p.g-small', null, '쉼표로 나눠 적습니다. 지운 종류로 적은 지난 기록은 그대로 남습니다.'), Object.keys(P.KINDS).map(function (g) { box[g] = h('input.w-in', {value: (kinds[g] || []).join(', '), 'aria-label': g + ' 종류', maxLength: 500}); return h('label.g-lab', null, g, box[g]); }),
         h('button.w-btn.on', {type: 'button', onclick: function () { var o = {}, all = [], twice = false; Object.keys(box).forEach(function (g) { o[g] = box[g].value.split(',').map(function (s) { return s.trim(); }).filter(Boolean); o[g].forEach(function (k) { if (all.indexOf(k) >= 0) twice = true; all.push(k); }); }); if (twice) return P.say('같은 종류가 두 번 있습니다.', true); if (Object.keys(o).some(function (g) { return !o[g].length; })) return P.say('묶음마다 종류가 하나는 있어야 합니다.', true); P.meta.kinds = o; save({'meta/kinds': o}, '저장했습니다. 새로고침하면 업무일지에 나옵니다.'); }}, '종류 저장')),
       h('div.mp-panel.g-gap', null, h('h3', null, '전체 백업'), h('p.g-small', null, '모든 게시판, 권한, 바뀐 기록, 팀원 업무일지를 파일 하나로 내려받습니다. 개인 기록이 들어 있으니 다른 곳에 올리지 마세요.'), h('button.w-btn', {type: 'button', onclick: function () { P.read('').then(function (v) { var d = new Date(); P.save('경영관리플랫폼_백업_' + d.getFullYear() + P.two(d.getMonth() + 1) + P.two(d.getDate()) + '.json', JSON.stringify({app: 'cgn-platform-backup', schema: P.SCHEMA, at: Date.now(), data: v}), 'application/json'); }).catch(function (e) { P.say(e.message, true); }); }}, '백업 내려받기')));
@@ -97,11 +97,17 @@
     f.text().then(function (t) {
       var o = JSON.parse(t); if (o.app !== 'cgn-platform' || o.schema !== P.SCHEMA || !o.made || !o.views || !o.items) throw new Error('이 버전에 맞는 플랫폼자료.json 파일이 아닙니다.');
       return Promise.all([P.read('items'), P.read('private'), P.read('gone')]).then(function (r) {
-        var m = {}, n = 0, now = Date.now();
+        var m = {}, n = 0, filled = 0, now = Date.now();
         Object.keys(o.views).forEach(function (k) { m['views/' + k] = o.views[k]; });
         Object.keys(o.items).forEach(function (b) { Object.keys(o.items[b]).forEach(function (id) { if ([r[0], r[1], r[2]].some(function (x) { return x && x[b] && x[b][id]; })) return; n++; m['items/' + b + '/' + id] = {v: o.items[b][id], at: now, by: P.mail}; }); });
+        // 스토리보드는 자동 작업이 빈칸을 채워 오므로, 웹앱에서 비어 있는 칸(날짜는 덜 적힌 뒷부분)만 받는다
+        Object.keys(o.items.story || {}).forEach(function (id) {
+          var at = r[0] && r[0].story && r[0].story[id] ? 'items' : r[1] && r[1].story && r[1].story[id] ? 'private' : ''; if (!at) return;
+          var v = o.items.story[id], was = r[at === 'items' ? 0 : 1].story[id].v, got = Object.keys(v).filter(function (k) { return typeof v[k] === 'string' && v[k] && (!was[k] || (k === 'date' && v[k] !== was[k] && v[k].indexOf(was[k] + '-') === 0)); });
+          if (!got.length) return; filled++; got.forEach(function (k) { m[at + '/story/' + id + '/v/' + k] = v[k]; }); m[at + '/story/' + id + '/at'] = now; m[at + '/story/' + id + '/by'] = P.mail;
+        });
         m['meta/made'] = o.made; m['meta/updatedAt'] = now;
-        if (!confirm(P.stamp(o.made) + ' 기준 자료입니다. 보기 게시판을 이 자료로 바꾸고, 새 항목 ' + n + '건을 더할까요?')) return;
+        if (!confirm(P.stamp(o.made) + ' 기준 자료입니다. 보기 게시판을 이 자료로 바꾸고, 새 항목 ' + n + '건을 더할까요?' + (filled ? ' 스토리보드 ' + filled + '건은 비어 있던 칸을 채웁니다.' : ''))) return;
         return P.write(m).then(function () { location.reload(); });
       });
     }).catch(function (e) { P.say('올리지 못했습니다: ' + e.message, true); }).then(function () { input.value = ''; });
