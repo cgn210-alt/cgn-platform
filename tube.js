@@ -21,7 +21,7 @@
     P.listen('items/tube', function (v) { N = v || {}; if (snsBox) { var o = snsBox; o.replaceWith(social()); } if (webBox) { var w = webBox; w.replaceWith(site()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } }, function () { heard = false; });
   }
   function past() {
-    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (fonBox) { var f = fonBox; f.replaceWith(fondant()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } if (bridgeBox) { var c = bridgeBox; c.replaceWith(bridge()); } }).catch(function () {});
+    if (D) return; P.read('views/tube').then(function (s) { if (!s) return; D = JSON.parse(s); if (snsBox) { var s2 = snsBox; s2.replaceWith(social()); } if (fonBox) { var f = fonBox; f.replaceWith(fondant()); } if (tvBox) { var t = tvBox; t.replaceWith(cable()); } if (satBox) { var a = satBox; a.replaceWith(sat()); } if (dreamBox) { var b = dreamBox; b.replaceWith(dream()); } if (bridgeBox) { var c = bridgeBox; c.replaceWith(bridge()); } }).catch(function () {});
   }
   function load(force) {
     hear(); past();
@@ -170,16 +170,20 @@
   function daysOf(k) { return Object.keys(N || {}).filter(function (x) { return x.indexOf(k + '-') === 0 && N[x].v; }).map(function (x) { return x.slice(k.length + 1); }).sort(); }
   function today() { var d = new Date(); return d.getFullYear() + P.two(d.getMonth() + 1) + P.two(d.getDate()); }
   function social() {
-    var can = P.can('tube', 'edit'), all = {}; SNS.forEach(function (a) { daysOf(a.k).forEach(function (d) { all[d] = 1; }); }); var ds = Object.keys(all).sort().reverse(), late = ds.length ? Math.round((Date.parse(iso(today())) - Date.parse(iso(ds[0]))) / DAY) : 0;
+    // 주간보고에서 옮긴 값(D.sns.log의 날짜, 인스타그램, 페이스북). 같은 날짜에 사람이 적은 값이 있으면 그쪽을 쓴다
+    var auto = {}; ((D && D.sns || {}).log || []).forEach(function (x) { auto[x[0].replace(/\./g, '')] = {insta: {v: {f: x[1]}}, face: {v: {f: x[2]}}}; });
+    function see(k, d) { return rec(k, d) || (auto[d] || {})[k]; }
+    function when(k) { return daysOf(k).concat(Object.keys(auto)).sort().filter(function (d, i, l) { return d !== l[i - 1]; }); }
+    var can = P.can('tube', 'edit'), all = {}; SNS.forEach(function (a) { when(a.k).forEach(function (d) { all[d] = 1; }); }); var ds = Object.keys(all).sort().reverse(), late = ds.length ? Math.round((Date.parse(iso(today())) - Date.parse(iso(ds[0]))) / DAY) : 0;
     // 바로 앞의 기록과 견준 값
-    function step(a, d) { var l = daysOf(a.k), i = l.indexOf(d); return i > 0 ? rec(a.k, d).v.f - rec(a.k, l[i - 1]).v.f : null; }
-    return snsBox = h('div.mp-panel.g-gap.t-sns', null, h('h3', null, '인스타그램·페이스북'), h('p.g-small', null, '두 곳은 허락 없는 자동 수집을 막아, 담당자가 화면에서 본 숫자를 적습니다. 일주일에 한 번 같은 요일에 적으면 변화를 견주기 좋습니다.' + (late > 10 ? ' 마지막으로 적은 지 ' + late + '일이 지났습니다.' : '')),
+    function step(a, d) { var l = when(a.k), i = l.indexOf(d); return i > 0 ? see(a.k, d).v.f - see(a.k, l[i - 1]).v.f : null; }
+    return snsBox = h('div.mp-panel.g-gap.t-sns', null, h('h3', null, '인스타그램·페이스북'), h('p.g-small', null, '두 곳은 허락 없는 자동 수집을 막아, 커뮤니케이션실 주간보고에 적힌 팔로워 수를 월요일마다 옮깁니다. 보고서에 없는 주는 담당자가 화면에서 본 숫자를 적습니다.' + (late > 10 ? ' 마지막으로 적은 지 ' + late + '일이 지났습니다.' : '')),
       can && h('p', null, h('button.w-btn.on', {type: 'button', 'aria-haspopup': 'dialog', disabled: !N, onclick: function () { write(today()); }}, '수치 적기')),
       ds.length ? [h('div.g-tiles', null, SNS.map(function (a) {
-        var l = daysOf(a.k), z = l[l.length - 1]; if (!z) return tile(a.name + ' 팔로워', '-', '아직 적은 수치가 없습니다');
-        var want = ago(z, st.span), b = l.filter(function (d) { return d <= want; }).pop() || l[0], v = rec(a.k, z).v; return tile(a.name + ' 팔로워', full(v.f) + '명', dot(z) + ' 기준' + (b !== z ? ' · ' + dot(b) + ' 뒤 ' + more(v.f - rec(a.k, b).v.f) : '') + (v.p != null ? ' · ' + a.two + ' ' + full(v.p) + a.unit : ''));
+        var l = when(a.k), z = l[l.length - 1]; if (!z) return tile(a.name + ' 팔로워', '-', '아직 적은 수치가 없습니다');
+        var want = ago(z, st.span), b = l.filter(function (d) { return d <= want; }).pop() || l[0], v = see(a.k, z).v; return tile(a.name + ' 팔로워', full(v.f) + '명', dot(z) + ' 기준' + (b !== z ? ' · ' + dot(b) + ' 뒤 ' + more(v.f - see(a.k, b).v.f) : '') + (v.p != null ? ' · ' + a.two + ' ' + full(v.p) + a.unit : ''));
       })), h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '인스타그램·페이스북 기록 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, h('th', {scope: 'col'}, '적은 날짜'), SNS.map(function (a) { return [h('th', {scope: 'col'}, a.name + ' 팔로워'), h('th', {scope: 'col'}, '늘어난 수'), h('th', {scope: 'col'}, a.two)]; }), can && h('th', {scope: 'col'}, '고치기'))),
-        h('tbody', null, ds.slice(0, st.old ? 999 : 10).map(function (d) { return h('tr', null, h('th', {scope: 'row'}, dot(d)), SNS.map(function (a) { var o = rec(a.k, d), v = o && o.v; return [h('td', null, v ? full(v.f) : '-'), h('td', null, v ? more(step(a, d)) : '-'), h('td', null, v && v.p != null ? full(v.p) : '-')]; }), can && h('td', null, h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': dot(d) + ' 수치 고치기', onclick: function () { write(d); }}, '고치기'))); })))),
+        h('tbody', null, ds.slice(0, st.old ? 999 : 10).map(function (d) { return h('tr', null, h('th', {scope: 'row'}, dot(d)), SNS.map(function (a) { var o = see(a.k, d), v = o && o.v; return [h('td', null, v ? full(v.f) : '-'), h('td', null, v ? more(step(a, d)) : '-'), h('td', null, v && v.p != null ? full(v.p) : '-')]; }), can && h('td', null, !SNS.some(function (a) { return rec(a.k, d); }) ? '주간보고' : h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': dot(d) + ' 수치 고치기', onclick: function () { write(d); }}, '고치기'))); })))),
         ds.length > 10 && h('button.g-chip', {type: 'button', onclick: function () { st.old = !st.old; snsBox.replaceWith(social()); }}, st.old ? '최근 10번만 보기' : ds.length + '번 모두 보기')]
         : h('p', null, N ? '아직 적은 수치가 없습니다.' + (can ? ' 위의 단추를 눌러 첫 수치를 적어 주세요.' : '') : '기록을 불러오는 중입니다.'));
   }
