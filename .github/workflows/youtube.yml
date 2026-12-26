@@ -1,4 +1,4 @@
-name: 유튜브 채널 수치 모으기
+name: 유튜브 채널과 퐁당 수치 모으기
 # 결과는 사이트와 섞이지 않게 yt-data 가지에만 저장한다
 on:
   schedule:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['channels.json', '.github/scripts/youtube.mjs', '.github/workflows/youtube.yml']
+    paths: ['channels.json', '.github/scripts/youtube.mjs', '.github/scripts/fondant.mjs', '.github/workflows/youtube.yml']
 permissions:
   contents: write
 concurrency: youtube
@@ -29,11 +29,13 @@ jobs:
             git worktree add --detach out
             cd out && git checkout --orphan yt-data && git rm -rfq .
           fi
+      - run: node .github/scripts/fondant.mjs out
+        continue-on-error: true
       - run: node .github/scripts/youtube.mjs channels.json out
       - name: 저장
         run: |
           cd out
-          git add now.json days.json
-          git diff --cached --quiet || git commit -qm "유튜브 수치"
+          git add -A
+          git diff --cached --quiet || git commit -qm "유튜브·퐁당 수치"
           git pull -q --rebase origin yt-data
           git push origin HEAD:yt-data
