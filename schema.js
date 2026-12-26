@@ -43,6 +43,8 @@ window.P = {
     budget: {name: '2027 예산', kind: 'view', order: 7, base: 'none'},
     budgetpost: {name: '예산 게시글', kind: 'items', order: 8, base: 'none', host: 'budget', title: 'title', fields: {
       title: {label: '제목', type: 'text', order: 1, need: true}, date: {label: '날짜', type: 'date', order: 2, need: true}, body: {label: '내용', type: 'long', order: 3}}},
+    // 수치는 Firebase가 아니라 자동 작업이 모은 파일에서 읽는다(tube.js)
+    tube: {name: '동영상공유플랫폼', kind: 'view', order: 8.5, base: 'view', lazy: true},
     story: {name: '스토리보드', kind: 'items', order: 9, base: 'view', title: 'title', fields: {
       title: {label: '제목', type: 'text', order: 1, need: true}, date: {label: '날짜(2005, 2005-03, 2005-03-29)', type: 'text', order: 2, need: true, like: '^(19|20)[0-9]{2}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$'},
       cat: {label: '분류', type: 'select', order: 3, need: true, lock: true, opts: ['개국·지사', '방송·플랫폼', '콘텐츠', '수상', '협약·협력', '후원·캠페인', '행사·교육', '조직·인사']},

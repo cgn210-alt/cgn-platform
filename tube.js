@@ -1,0 +1,110 @@
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 유튜브 밖의 시청 통로
+// 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 모두 유튜브에 공개된 숫자다
+(function (P) {
+  var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
+  var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, days = {}, dates = [], at = 0, got = 0, busy = false;
+  P.pages.tube = {make: make, refresh: function () {}, open: load};
+  var BY = {s: '구독자', v: '누적 조회수', avg: '최근 영상 평균 조회', rate: '구독자 대비 시청', up: '늘어난 조회'}, WHAT = ['구독자', '조회수', '동영상 수'];
+  var OUT = [
+    ['IPTV', [['KT Olleh TV', '237번'], ['SK Btv', '292번'], ['LG U+ tv', '271번']]],
+    ['케이블 방송', [['LG 헬로비전', '288번'], ["D'Live", '304번'], ['현대 HCN (서울 서초구)', '550번']]],
+    ['앱', [['퐁당 OTT 앱', '내려받기', 'http://www.fondant.kr/about/download.html'], ['CGN 라이브앱', "마켓에서 'CGNTV Live' 검색"], ['CGN 라이브앱 (안드로이드)', '구글 플레이', 'https://play.google.com/store/apps/details?id=com.cgntv.app'], ['CGN 라이브앱 (아이폰)', '앱 스토어', 'https://apps.apple.com/kr/app/id395872401']]],
+    ['웹·소셜', [['CGN 웹사이트', 'cgnkorea.net', 'https://www.cgnkorea.net/'], ['인스타그램', '@cgn_korea', 'https://www.instagram.com/cgn_korea/'], ['페이스북', 'cgnfriends', 'https://www.facebook.com/cgnfriends/']]]
+  ];
+
+  function make() { box = h('div'); info = h('p.g-small', {'aria-live': 'polite'}, '수치를 불러오는 중입니다.'); return [h('h2', null, P.boards.tube.name), info, box, outside()]; }
+  function read(u) { return fetch(u + '?t=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function load(force) {
+    if (busy || (force !== true && Date.now() - got < 3e5)) return; busy = true;
+    Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json')]).then(function (r) {
+      busy = false; got = Date.now(); at = r[1].at; days = r[2]; var seen = {};
+      Object.keys(days).forEach(function (k) { Object.keys(days[k]).forEach(function (d) { seen[d] = 1; }); }); dates = Object.keys(seen).sort();
+      L = r[0].channels.map(function (c) { var o = r[1].ch[c.id] || {}; return Object.assign({}, c, {s: o.s || 0, v: o.v || 0, n: o.n || 0, r: o.r || [], late: o.at && at - o.at > DAY ? o.at : 0}, recent(o)); });
+      draw();
+    }).catch(function () { busy = false; info.replaceChildren('수치를 불러오지 못했습니다. ', again()); });
+  }
+  function again() { return h('button.g-chip', {type: 'button', onclick: function () { load(true); }}, '다시 불러오기'); }
+
+  /* 셈 */
+  // 올린 지 하루가 지나고 90일이 안 된 영상만 센다. 막 올린 영상은 조회가 덜 쌓여 평균을 낮춘다
+  function recent(o) {
+    var l = (o.r || []).filter(function (x) { var a = at - x[2]; return a > DAY && a < FRESH * DAY; }), v = sum(l, function (x) { return x[3]; }), last = Math.max.apply(null, (o.r || []).map(function (x) { return x[2]; }).concat(0));
+    return {k: l.length, avg: l.length ? v / l.length : null, rate: l.length && o.s ? v / l.length / o.s * 100 : null, like: v ? sum(l, function (x) { return x[4]; }) / v * 1000 : null, last: last, rest: !last || at - last > FRESH * DAY};
+  }
+  function sum(l, f) { return l.reduce(function (a, x) { return a + (f(x) || 0); }, 0); }
+  function big(n) { return n >= 1e8 ? (n / 1e8).toFixed(1).replace('.0', '') + '억' : n >= 1e4 ? (n / 1e4).toFixed(n < 1e5 ? 1 : 0).replace('.0', '') + '만' : Math.round(n).toLocaleString(); }
+  function full(n) { return Math.round(n).toLocaleString(); }
+  function more(n) { return n === null ? '-' : n > 0 ? '+' + full(n) : full(n); }
+  function dot(d) { return d.slice(0, 4) + '.' + d.slice(4, 6) + '.' + d.slice(6); }
+  function ago(d, n) { var t = new Date(Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6)) - n * DAY); return t.toISOString().slice(0, 10).replace(/-/g, ''); }
+  // 견줄 날짜: 고른 기간만큼 앞선 날. 아직 그만큼 쌓이지 않았으면 가장 오래된 날
+  function from() { var end = dates[dates.length - 1], want = ago(end, st.span), l = dates.filter(function (d) { return d <= want; }); return l.length ? l[l.length - 1] : dates[0]; }
+  function up(c, i) { var m = days[c.id] || {}, f = from(), l = Object.keys(m).sort(), b = l.filter(function (d) { return d <= f; }).pop() || l[0]; return l.length < 2 || b === l[l.length - 1] ? null : m[l[l.length - 1]][i] - m[b][i]; }
+  function val(c, k) { return k === 'up' ? up(c, 1) : c[k]; }
+  function say(k, v) { return v === null ? '-' : k === 'rate' ? v.toFixed(v < 10 ? 1 : 0) + '%' : k === 'up' ? more(v) : big(v); }
+  function url(c) { return 'https://www.youtube.com/channel/' + c.id; }
+  function out(u, t, cls) { return h('a' + (cls || ''), {href: u, target: '_blank', rel: 'noopener noreferrer'}, t); }
+
+  /* 화면 */
+  function draw() {
+    if (!L) return; var l = L.filter(function (c) { return st.group === '전체' || c.group === st.group; }), late = L.filter(function (c) { return c.late; }).length;
+    info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
+    var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
+    box.replaceChildren(h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), notes());
+  }
+  function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
+  function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
+  function tiles(l) {
+    var u = l.map(function (c) { return up(c, 1); }), any = u.some(function (x) { return x !== null; }), w = l.filter(function (c) { return c.k; }), run = l.filter(function (c) { return !c.rest; }).length, k = sum(w, function (c) { return c.k; });
+    return h('div.g-tiles', null, tile('구독자 합계', big(sum(l, function (c) { return c.s; })) + '명', '여러 채널을 함께 구독한 사람은 겹쳐 셈'), tile('누적 조회수', big(sum(l, function (c) { return c.v; })) + '회', any ? dot(from()) + ' 뒤 ' + more(sum(u, function (x) { return x; })) + '회' : '변화는 내일부터 나옵니다'),
+      tile('동영상', full(sum(l, function (c) { return c.n; })) + '개', '채널 ' + l.length + '곳 중 ' + run + '곳이 최근 ' + FRESH + '일 안에 올림'), tile('최근 영상 평균 조회', k ? big(sum(w, function (c) { return c.avg * c.k; }) / k) + '회' : '-', k ? '최근 ' + FRESH + '일 영상 ' + k + '편 (채널마다 최대 15편)' : '최근 ' + FRESH + '일 안에 올린 영상이 없음'));
+  }
+  function bar(c, v, top, text, fn) { return h('button', {type: 'button', 'aria-label': c + ' ' + text + ' 자세히 보기', onclick: fn}, h('span', null, c), h('i', null, h('b', {style: 'width:' + Math.max(0, v / top * 100) + '%'})), h('span', null, text)); }
+  function rank(l) {
+    var x = l.filter(function (c) { return val(c, st.by) !== null && val(c, st.by) !== 0; }).sort(function (a, b) { return val(b, st.by) - val(a, st.by); }), top = x.length ? Math.max(val(x[0], st.by), 1e-9) : 1, tell = {avg: '최근 ' + FRESH + '일 안에 올린 영상 한 편이 평균 몇 번 재생됐는지 봅니다.', rate: '최근 영상 평균 조회를 구독자 수로 나눈 값입니다. 높을수록 구독자가 실제로 많이 보거나 구독자 밖으로 퍼진 채널입니다.', up: dot(from()) + ' 뒤로 늘어난 조회수입니다.'}[st.by];
+    return h('div.mp-panel', null, h('h3', null, '어떤 채널에서 많이 보나'), h('div.g-count', {role: 'group', 'aria-label': '견줄 값'}, Object.keys(BY).map(function (k) { return chip(BY[k], k === st.by, function () { st.by = k; draw(); }); })), tell && h('p.g-small', null, tell),
+      x.length ? h('div.o-bars.t-bars', null, x.slice(0, st.all ? 99 : 12).map(function (c) { return bar(c.name, val(c, st.by), top, say(st.by, val(c, st.by)), function () { detail(c); }); })) : h('p.g-small', null, st.by === 'up' ? '이틀 치가 쌓이는 내일부터 보입니다.' : '견줄 값이 없습니다.'),
+      x.length > 12 && h('button.g-chip', {type: 'button', onclick: function () { st.all = !st.all; draw(); }}, st.all ? '12곳만 보기' : x.length + '곳 모두 보기'));
+  }
+  function share() {
+    var g = {}, all = sum(L, function (c) { return c.v; }); L.forEach(function (c) { g[c.group] = (g[c.group] || 0) + c.v; }); var ks = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; });
+    return h('div.mp-panel', null, h('h3', null, '묶음별 누적 조회 비중'), h('div.o-bars.t-bars', null, ks.map(function (k) { return bar(k, g[k], g[ks[0]], Math.round(g[k] / all * 100) + '%', function () { st.group = k; st.ch = ''; draw(); }); })));
+  }
+  function hot(l) {
+    var v = []; l.forEach(function (c) { c.r.forEach(function (x) { if (at - x[2] < 30 * DAY) v.push([c, x]); }); }); v.sort(function (a, b) { return b[1][3] - a[1][3]; });
+    return h('div.mp-panel', null, h('h3', null, '최근 30일 영상 중 많이 본 것'), v.length ? videos(v.slice(0, 7), true) : h('p.g-small', null, '최근 30일 안에 올린 영상이 없습니다.'));
+  }
+  function videos(v, who) { return h('ol.t-videos', null, v.map(function (x) { return h('li', null, out('https://www.youtube.com/watch?v=' + x[1][0], x[1][1]), h('span.g-small', null, (who ? x[0].name + ' · ' : '') + '조회 ' + full(x[1][3]) + ' · 좋아요 ' + full(x[1][4]) + ' · ' + P.stamp(x[1][2]).slice(5, 10))); })); }
+
+  /* 날마다의 변화 */
+  function trend(l) {
+    var one = l.filter(function (c) { return c.id === st.ch; }), use = one.length ? one : l, x = [], shown;
+    for (var i = 1; i < dates.length; i++) { var t = 0, ok = false; use.forEach(function (c) { var m = days[c.id] || {}, a = m[dates[i - 1]], b = m[dates[i]]; if (a && b) { ok = true; t += b[st.what] - a[st.what]; } }); if (ok) x.push([dates[i], t]); }
+    shown = x.slice(-st.span); var top = Math.max.apply(null, shown.map(function (d) { return Math.abs(d[1]); }).concat(1));
+    return h('div.mp-panel.g-gap', null, h('h3', null, '날마다 늘어난 ' + WHAT[st.what]),
+      h('div.g-tools', null, h('div.g-count', {role: 'group', 'aria-label': '볼 값'}, WHAT.map(function (w, i) { return chip(w, i === st.what, function () { st.what = i; draw(); }); })), h('div.g-count', {role: 'group', 'aria-label': '기간'}, [7, 30, 90, 365].map(function (n) { return chip(n === 365 ? '1년' : n + '일', n === st.span, function () { st.span = n; draw(); }); })),
+        h('select.w-in', {'aria-label': '채널', onchange: function () { st.ch = this.value; draw(); }}, h('option', {value: ''}, st.group === '전체' ? '모든 채널' : st.group + ' 모두'), l.map(function (c) { return h('option', {value: c.id, selected: c.id === st.ch}, c.name); }))),
+      shown.length ? [h('div.scroll.t-chart', {tabIndex: 0, role: 'region', 'aria-label': '날마다 늘어난 ' + WHAT[st.what] + ' 그림'}, shown.map(function (d, i) { return h('div' + (d[1] < 0 ? '.is-down' : ''), {title: dot(d[0]) + ' ' + more(d[1])}, h('span', null, shown.length <= 31 ? (Math.abs(d[1]) >= 1e4 ? (d[1] < 0 ? '-' : '') + big(Math.abs(d[1])) : full(d[1])) : ''), h('i', {style: 'height:' + Math.max(2, Math.abs(d[1]) / top * 130) + 'px'}), h('em', null, shown.length <= 31 || i % 7 === 0 ? Number(d[0].slice(4, 6)) + '.' + Number(d[0].slice(6)) : '')); })), h('p.g-small', null, dot(shown[0][0]) + '부터 ' + dot(shown[shown.length - 1][0]) + '까지 ' + more(sum(shown, function (d) { return d[1]; })))]
+        : h('p.g-small', null, dates.length ? dot(dates[0]) + '부터 모으기 시작했습니다. 이틀 치가 쌓이는 다음 날부터 막대가 나옵니다.' : '아직 모은 수치가 없습니다.'));
+  }
+
+  /* 채널 표 */
+  function table(l) {
+    var C = [['name', '채널'], ['s', '구독자'], ['v', '조회수'], ['n', '동영상'], ['up', '늘어난 조회'], ['avg', '최근 평균 조회'], ['rate', '구독자 대비'], ['like', '조회 1천 회당 좋아요'], ['last', '마지막 게시']], d = st.desc ? -1 : 1;
+    var x = l.slice().sort(function (a, b) { var p = val(a, st.sort), q = val(b, st.sort); if (st.sort === 'name') return d * p.localeCompare(q, 'ko'); if (p === null || q === null) return (p === null) - (q === null); return d * (p - q); });
+    return h('div.mp-panel.g-gap', null, h('h3', null, '채널별 수치와 바로가기'), h('p.g-small', null, '채널 이름을 누르면 유튜브 채널이 열리고, 칸 제목을 누르면 순서가 바뀝니다. 늘어난 조회는 ' + (dates.length > 1 ? dot(from()) + ' 뒤로 늘어난 값입니다.' : '내일부터 나옵니다.')),
+      h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '채널별 수치 표'}, h('table.o-table.t-table', null, h('thead', null, h('tr', null, C.map(function (c) { return h('th', {scope: 'col', 'aria-sort': st.sort === c[0] ? (st.desc ? 'descending' : 'ascending') : 'none'}, h('button', {type: 'button', onclick: function () { st.desc = st.sort === c[0] ? !st.desc : c[0] !== 'name'; st.sort = c[0]; draw(); }}, c[1] + (st.sort === c[0] ? (st.desc ? ' ▼' : ' ▲') : ''))); }))),
+        h('tbody', null, x.map(function (c) { return h('tr', null, h('th', {scope: 'row'}, out(url(c), c.name), h('span.g-small', null, c.group + (c.rest ? ' · 쉬는 중' : ''))), h('td', null, full(c.s)), h('td', null, c.v ? full(c.v) : '-'), h('td', null, c.n ? full(c.n) : '-'), h('td', null, more(up(c, 1))), h('td', null, c.k ? full(c.avg) : '-'), h('td', null, say('rate', c.rate)), h('td', null, c.like === null ? '-' : c.like.toFixed(0)), h('td', null, c.last ? P.stamp(c.last).slice(0, 10) : '-')); })))));
+  }
+  function detail(c) {
+    P.board.modal(c.name, h('div', null, h('p', null, out(url(c), '유튜브에서 채널 열기', '.w-btn.on.t-go')), h('div.g-tiles', null, tile('구독자', big(c.s) + '명', '늘어난 수 ' + more(up(c, 0))), tile('조회수', big(c.v) + '회', '늘어난 수 ' + more(up(c, 1))), tile('동영상', full(c.n) + '개', '늘어난 수 ' + more(up(c, 2))), tile('최근 영상 평균 조회', c.k ? big(c.avg) + '회' : '-', c.k ? '구독자의 ' + say('rate', c.rate) : '최근 ' + FRESH + '일 영상 없음')),
+      c.r.length > 0 && h('h3', null, '최근 올린 영상'), c.r.length > 0 && videos(c.r.map(function (x) { return [c, x]; }), false)), {sub: c.group, wide: true});
+  }
+  function notes() {
+    return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));
+  }
+  function outside() {
+    return h('div.mp-panel.g-gap', null, h('h3', null, '유튜브 밖에서 보는 곳'), h('p.g-small', null, '이 통로들은 시청자 수가 공개되지 않아 안내와 바로가기만 둡니다.'), h('div.t-out', null, OUT.map(function (g) { return h('section', null, h('h4', null, g[0]), h('dl', null, g[1].map(function (x) { return h('div', null, h('dt', null, x[0]), h('dd', null, x[2] ? out(x[2], x[1]) : x[1])); }))); })));
+  }
+})(window.P);
