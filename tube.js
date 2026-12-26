@@ -1,8 +1,8 @@
-// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 사람이 적는 인스타그램·페이스북, CGN 웹사이트, 유튜브 밖의 시청 통로
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 사람이 적는 인스타그램·페이스북, CGN 웹사이트, IPTV·케이블 가입자, 유튜브 밖의 시청 통로
 // 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 카카오톡채널은 국내 PC에서 도는 kakao.mjs가 같은 가지에 올린다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
-  var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], F = null, days = {}, dates = [], at = 0, got = 0, busy = false;
+  var st = {group: '전체', by: 'v', span: 7, ch: '', what: 1, sort: 's', desc: true, all: false}, box = null, info = null, L = null, K = [], F = null, TV = null, days = {}, dates = [], at = 0, got = 0, busy = false;
   // 인스타그램과 페이스북은 허락 없는 자동 수집을 막으므로 담당자가 적는다. 기록은 items/tube/<계정>-<날짜>에 {f: 팔로워, p: 둘째 값}으로 둔다
   var SNS = [{k: 'insta', name: '인스타그램', id: '@cgn_korea', url: 'https://www.instagram.com/cgn_korea/', two: '게시물', unit: '개'}, {k: 'face', name: '페이스북', id: 'cgnfriends', url: 'https://www.facebook.com/cgnfriends/', two: '페이지 좋아요', unit: '명'}], N = null, heard = false, snsBox = null, webBox = null; // 웹사이트 방문자는 items/tube/web-<연월>에 {f: 방문자, p: 페이지 조회}로 둔다
   P.pages.tube = {make: make, refresh: function () {}, open: load};
@@ -23,8 +23,8 @@
   function load(force) {
     hear();
     if (busy || (force !== true && Date.now() - got < 3e5)) return; busy = true;
-    Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json'), read(BASE + 'kakao.json').catch(function () { return {ch: {}, days: {}}; }), read(BASE + 'fondant.json').catch(function () { return null; })]).then(function (r) {
-      busy = false; got = Date.now(); at = r[1].at; F = movies(r[4], r[3].mv); days = Object.assign({}, r[2], r[3].days); var seen = {};
+    Promise.all([read('channels.json'), read(BASE + 'now.json'), read(BASE + 'days.json'), read(BASE + 'kakao.json').catch(function () { return {ch: {}, days: {}}; }), read(BASE + 'fondant.json').catch(function () { return null; }), read('tv.json').catch(function () { return null; })]).then(function (r) {
+      busy = false; got = Date.now(); at = r[1].at; F = movies(r[4], r[3].mv); TV = r[5]; days = Object.assign({}, r[2], r[3].days); var seen = {};
       Object.keys(days).forEach(function (k) { Object.keys(days[k]).forEach(function (d) { seen[d] = 1; }); }); dates = Object.keys(seen).sort();
       L = r[0].channels.map(function (c) { var o = r[1].ch[c.id] || {}; return Object.assign({}, c, {s: o.s || 0, v: o.v || 0, n: o.n || 0, r: o.r || [], late: o.at && at - o.at > DAY ? o.at : 0}, recent(o)); });
       K = (r[0].kakao || []).map(function (c) { var o = r[3].ch[c.id] || {}; return Object.assign({}, c, {f: o.f || 0, p: o.p || 0, r: o.r || [], at: o.at || 0}); });
@@ -63,8 +63,8 @@
     if (!L) return; var l = L.filter(function (c) { return st.group === '전체' || c.group === st.group; }), late = L.filter(function (c) { return c.late; }).length;
     info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
     var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
-    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['인스타그램·페이스북', '.t-sns'], ['CGN 웹사이트', '.t-web'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
-      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), social(), site(), notes());
+    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['인스타그램·페이스북', '.t-sns'], ['CGN 웹사이트', '.t-web'], ['IPTV·케이블', '.t-tv'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), social(), site(), cable(), notes());
   }
   function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
   function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
@@ -225,6 +225,18 @@
     }
     fill(); P.board.modal('웹사이트 방문자 적기', h('form.g-form', {onsubmit: save, noValidate: true}, h('p.g-small', null, '구글 애널리틱스에서 기간을 그 달 1일부터 마지막 날까지로 고른 뒤, 활성 사용자와 조회수를 그대로 적습니다.'), h('label.g-lab', null, h('span', null, '달'), pick), h('div.g-fields.t-visit', null, h('label.one', null, h('span', null, '방문자 (활성 사용자)'), f), h('label.one', null, h('span', null, '페이지 조회 (선택)'), p)), err,
       h('div.g-foot', null, del, h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '취소'), send)), {sub: '끝난 달만 적습니다. 한 달에 하나만 남습니다.'});
+  }
+  /* IPTV·케이블: 정부가 반기마다 발표하는 가입자 수. 발표가 나오면 tv.json을 고친다 */
+  function cable() {
+    if (!TV) return ''; var H = TV.halves, a = H[0], b = H[1], use = TV.rows.filter(function (x) { return !x.part; }), cut = TV.rows.filter(function (x) { return x.part; });
+    function add(l, i) { return sum(l, function (x) { return x.now[i]; }); }
+    function kind(k) { return use.filter(function (x) { return x.kind === k; }); }
+    function sub(l) { return b ? b.name + '보다 ' + more(add(l, 0) - add(l, 1)) : ''; }
+    return h('div.mp-panel.g-gap.t-tv', null, h('h3', null, 'IPTV·케이블 방송'), h('p.g-small', null, 'CGN 채널이 나오는 방송사의 가입자 수로, CGN을 실제로 본 사람 수가 아닙니다. 시청률은 공개된 자료에서 찾지 못했습니다. 방송미디어통신위원회 ' + a.name + ' 자료(' + a.told + ' 발표, 6개월 평균)이며 반기마다 새로 나옵니다.'),
+      h('div.g-tiles', null, tile('CGN이 나오는 ' + use.length + '곳 가입자', big(add(use, 0)) + '명', sub(use)), tile('IPTV ' + kind('IPTV').length + '곳', big(add(kind('IPTV'), 0)) + '명', sub(kind('IPTV'))), tile('케이블 ' + kind('케이블').length + '곳', big(add(kind('케이블'), 0)) + '명', sub(kind('케이블'))), tile('전체 유료방송 가운데', (add(use, 0) / a.all * 100).toFixed(1) + '%', '전체 가입자 ' + big(a.all) + '명')),
+      h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': 'IPTV·케이블 가입자 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, ['방송사', 'CGN 번호', '가입자', '앞 반기보다', '전체 가운데'].map(function (t) { return h('th', {scope: 'col'}, t); }))),
+        h('tbody', null, TV.rows.map(function (x) { return h('tr', null, h('th', {scope: 'row'}, x.name, h('span.g-small.t-kind', null, x.kind + (x.part ? ' · CGN은 ' + x.part + '만' : ''))), h('td', null, x.no), h('td', null, full(x.now[0])), h('td', null, x.now[1] != null ? more(x.now[0] - x.now[1]) : '-'), h('td', null, (x.now[0] / a.all * 100).toFixed(1) + '%')); })))),
+      h('p.g-small', null, (cut.length ? cut.map(function (x) { return x.name; }).join(', ') + '은 일부 지역에서만 CGN이 나와 합계에서 뺐습니다. ' : '') + '한 집이 여러 대를 쓰면 여러 번 세고, 요금제에 따라 CGN이 빠져 있을 수 있습니다. 출처: ', a.src.concat(b ? b.src : []).map(function (s, i) { return [i ? ', ' : '', out(s[1], s[0])]; })));
   }
   function notes() {
     return h('details.mp-panel.g-gap', null, h('summary', null, '숫자를 읽는 법'), h('ul', null, ['유튜브는 구독자 수를 앞의 세 자리까지만 공개합니다. 101만 명 채널은 1만 명이 늘어야 숫자가 바뀝니다.', '구독자 합계는 채널마다 더한 값이라 실제 사람 수보다 많습니다. 실제 시청자 수, 연령, 나라, 시청 시간은 채널 관리자만 유튜브 스튜디오에서 볼 수 있습니다.', '쉬는 중은 ' + FRESH + '일 넘게 새 영상이 없는 채널입니다. 최근 영상 평균은 올린 지 하루가 지나고 ' + FRESH + '일이 안 된 영상으로 셉니다.', '수치는 하루에 여러 번 저절로 모으며, 날짜별 값은 그날 마지막에 모은 값입니다.'].map(function (t) { return h('li', null, t); })));
