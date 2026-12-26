@@ -1,4 +1,4 @@
-// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, 카카오톡채널, 유튜브 밖의 시청 통로
+// 동영상공유플랫폼: 유튜브 채널별 수치와 그 변화, 퐁당 앱, CGN 라이브앱, 카카오톡채널, 유튜브 밖의 시청 통로
 // 채널 목록은 channels.json, 수치는 자동 작업(.github/workflows/youtube.yml)이 yt-data 가지에 모은 것을 읽는다. 카카오톡채널은 국내 PC에서 도는 kakao.mjs가 같은 가지에 올린다. 모두 공개된 숫자다
 (function (P) {
   var h = P.h, BASE = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/', DAY = 864e5, FRESH = 90;
@@ -56,8 +56,8 @@
     if (!L) return; var l = L.filter(function (c) { return st.group === '전체' || c.group === st.group; }), late = L.filter(function (c) { return c.late; }).length;
     info.replaceChildren('유튜브 공개 수치 · ' + P.stamp(at) + ' 기준' + (late ? ' · ' + late + '개 채널은 하루 넘게 갱신되지 않음' : '') + ' ', again());
     var groups = ['전체'].concat(L.map(function (c) { return c.group; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
-    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['카카오톡채널', '.t-kakao'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
-      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), kakao(), notes());
+    box.replaceChildren(h('div.g-count.t-jump', {role: 'group', 'aria-label': '아래 칸으로 가기'}, [['퐁당 앱', '.t-fondant'], ['CGN 라이브앱', '.t-live'], ['카카오톡채널', '.t-kakao'], ['방송·앱·웹', '.t-outside']].map(function (x) { return h('button.g-chip', {type: 'button', onclick: function () { var e = P.$('tube').querySelector(x[1]); if (e) e.scrollIntoView({block: 'start'}); }}, x[0] + ' ↓'); })), h('div.g-count.t-pick', {role: 'group', 'aria-label': '채널 묶음'}, groups.map(function (g) { return chip(g + ' ' + (g === '전체' ? L.length : L.filter(function (c) { return c.group === g; }).length), g === st.group, function () { st.group = g; st.ch = ''; st.all = false; draw(); }); })),
+      tiles(l), h('div.g-two.g-gap', null, rank(l), h('div.t-side', null, st.group === '전체' ? share() : '', hot(l))), trend(l), table(l), fondant(), live(), kakao(), notes());
   }
   function chip(t, on, fn) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(on), onclick: fn}, t); }
   function tile(t, b, s) { return h('div.mp-panel.g-tile', null, h('span.g-small', null, t), h('b', null, b), h('span.g-small', null, s)); }
@@ -107,13 +107,13 @@
     P.board.modal(c.name, h('div', null, h('p', null, out(url(c), '유튜브에서 채널 열기', '.w-btn.on.t-go')), h('div.g-tiles', null, tile('구독자', big(c.s) + '명', '늘어난 수 ' + more(up(c, 0))), tile('조회수', big(c.v) + '회', '늘어난 수 ' + more(up(c, 1))), tile('동영상', full(c.n) + '개', '늘어난 수 ' + more(up(c, 2))), tile('최근 영상 평균 조회', c.k ? big(c.avg) + '회' : '-', c.k ? '구독자의 ' + say('rate', c.rate) : '최근 ' + FRESH + '일 영상 없음')),
       c.r.length > 0 && h('h3', null, '최근 올린 영상'), c.r.length > 0 && videos(c.r.map(function (x) { return [c, x]; }), false)), {sub: c.group, wide: true});
   }
+  function star(v) { return v ? '★ ' + v.toFixed(1) : '-'; }
   /* 퐁당 앱 */
   function fondant() {
     if (!F) return ''; var n = F.now, ds = Object.keys(F.days).sort(), last = ds[ds.length - 1], want = ago(last, st.span), b = ds.filter(function (d) { return d <= want; }).pop() || ds[0], two = b !== last;
     // 칸의 순서: 설치, 구글 평가, 애플 평가, 시리즈, 영화, 회차
     function grew(i) { var x = F.days[last][i], y = F.days[b][i]; return two && x != null && y != null ? dot(b) + ' 뒤 ' + more(x - y) : '변화는 내일부터 나옵니다'; }
     var old = {google: '구글 플레이', apple: '앱 스토어', count: '콘텐츠 수', rank: '인기 순위', movie: '영화'}, late = Object.keys(old).filter(function (k) { return !F.ok[k] || at - F.ok[k] > DAY; }).map(function (k) { return old[k]; });
-    function star(v) { return v ? '★ ' + v.toFixed(1) : '-'; }
     var had = Object.keys(F.ranks).sort().filter(function (d) { return d < last; }).pop();
     function list(title, l, i) {
       return l && l.length ? h('div.mp-panel', null, h('h4', null, title), h('ol.t-videos.t-rank', null, l.map(function (x, k) {
@@ -125,6 +125,14 @@
       h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', grew(0)), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('시리즈', full(n.pg || 0) + '편', grew(3)), tile('영화', (n.mv ? full(n.mv) + '편' : '-'), grew(4)), tile('영상 전체', full(n.md || 0) + '개', grew(5))),
       h('h4', null, '퐁당에서 많이 보는 콘텐츠'), h('p.g-small', null, '퐁당이 보여 주는 인기 순위 그대로입니다. 순위만 공개되고 재생 수는 나오지 않습니다.' + (had ? ' 화살표는 ' + dot(had) + '과 견준 것입니다.' : '')),
       h('div.t-ranks', null, list('시리즈 10위', F.rank.v, 0), list('영화 10위', F.rank.m, 1), list('실시간 채널 10위', F.rank.c, 2)));
+  }
+  /* CGN 라이브앱: 앱 장터에 나오는 수치만 있다 */
+  function live() {
+    var L = F && F.live; if (!L) return ''; var n = L.now, ds = Object.keys(L.days).sort(), last = ds[ds.length - 1], want = ago(last, st.span), b = ds.filter(function (d) { return d <= want; }).pop() || ds[0], x = L.days[last][0], y = L.days[b][0];
+    var old = {google: '구글 플레이', apple: '앱 스토어'}, late = Object.keys(old).filter(function (k) { return !L.ok[k] || at - L.ok[k] > DAY; }).map(function (k) { return old[k]; });
+    function day(s) { return s ? s.replace(/-/g, '.') : '-'; }
+    return h('div.mp-panel.g-gap.t-live', null, h('h3', null, 'CGN 라이브앱'), h('p.g-small', null, '실시간 방송을 보는 앱입니다. ' + P.stamp(F.at) + ' 기준. 하루 이용자와 방송별 시청 수는 공개되지 않아 앱 관리자만 볼 수 있습니다.' + (late.length ? ' 하루 넘게 갱신되지 않은 값: ' + late.join(', ') : '')),
+      h('div.g-tiles', null, tile('안드로이드 누적 설치', n.ins ? full(n.ins) + '회' : '-', b !== last && x != null && y != null ? dot(b) + ' 뒤 ' + more(x - y) : '변화는 내일부터 나옵니다'), tile('구글 플레이 평점', star(n.gr), n.gn ? '평가 ' + full(n.gn) + '개' : ''), tile('앱 스토어 평점 (아이폰)', star(n.ar), n.an ? '평가 ' + full(n.an) + '개 · 애플은 설치 수를 공개하지 않음' : ''), tile('최근 업데이트', day(n.gAt > n.verAt ? n.gAt : n.verAt || n.gAt), '안드로이드 ' + day(n.gAt) + ' · 아이폰 ' + day(n.verAt))));
   }
   /* 카카오톡채널 */
   function kakao() {
