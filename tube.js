@@ -211,6 +211,13 @@
   function rec(k, d) { return (N || {})[k + '-' + d]; }
   function daysOf(k) { return Object.keys(N || {}).filter(function (x) { return x.indexOf(k + '-') === 0 && N[x].v; }).map(function (x) { return x.slice(k.length + 1); }).sort(); }
   function today() { var d = new Date(); return d.getFullYear() + P.two(d.getMonth() + 1) + P.two(d.getDate()); }
+  // 기록을 주별로 묶는다. 한 주에 여러 번 적었으면 마지막 값을 쓴다
+  function snsWeeks(ds, see) {
+    var W = {}; ds.slice().reverse().forEach(function (d) { var w = W[monday(d)] = W[monday(d)] || {}; SNS.forEach(function (a) { var o = see(a.k, d); if (o && o.v) w[a.k] = o.v.f; }); });
+    return [h('h4', null, '주별 팔로워'), sheet('인스타그램·페이스북 주별 팔로워 표', '.t-few.t-join', ['기간'].concat(SNS.reduce(function (l, a) { return l.concat(a.name, '앞 주보다'); }, [])), Object.keys(W).sort().reverse().map(function (m) {
+      var b = W[ago(m, 7)] || {}; return [weekName(m)].concat(SNS.reduce(function (l, a) { var x = W[m][a.k], y = b[a.k]; return l.concat(x != null ? full(x) : '-', x != null && y != null ? more(x - y) : '-'); }, []));
+    })), h('p.g-small', null, '한 주는 월요일부터 일요일까지이고, 그 주의 마지막 기록입니다. 주간보고에서 옮긴 값은 회의를 한 날이 든 주에 넣습니다. 기록이 없는 주는 줄이 없습니다.')];
+  }
   function social() {
     // 주간보고에서 옮긴 값(D.sns.log의 날짜, 인스타그램, 페이스북). 같은 날짜에 사람이 적은 값이 있으면 그쪽을 쓴다
     var auto = {}; ((D && D.sns || {}).log || []).forEach(function (x) { auto[x[0].replace(/\./g, '')] = {insta: {v: {f: x[1]}}, face: {v: {f: x[2]}}}; });
@@ -224,10 +231,10 @@
       ds.length ? [h('div.g-tiles', null, SNS.map(function (a) {
         var l = when(a.k), z = l[l.length - 1]; if (!z) return tile(a.name + ' 팔로워', '-', '아직 적은 수치가 없습니다');
         var want = ago(z, st.span), b = l.filter(function (d) { return d <= want; }).pop() || l[0], v = see(a.k, z).v; return tile(a.name + ' 팔로워', full(v.f) + '명', dot(z) + ' 기준' + (b !== z ? ' · ' + dot(b) + ' 뒤 ' + more(v.f - see(a.k, b).v.f) : '') + (v.p != null ? ' · ' + a.two + ' ' + full(v.p) + a.unit : ''));
-      })), h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '인스타그램·페이스북 기록 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, h('th', {scope: 'col'}, '적은 날짜'), SNS.map(function (a) { return [h('th', {scope: 'col'}, a.name + ' 팔로워'), h('th', {scope: 'col'}, '늘어난 수'), h('th', {scope: 'col'}, a.two)]; }), can && h('th', {scope: 'col'}, '고치기'))),
+      })), snsWeeks(ds, see), h('h4', null, '적은 기록'), h('div.scroll.g-gap', {tabIndex: 0, role: 'region', 'aria-label': '인스타그램·페이스북 기록 표'}, h('table.t-table.t-short', null, h('thead', null, h('tr', null, h('th', {scope: 'col'}, '적은 날짜'), SNS.map(function (a) { return [h('th', {scope: 'col'}, a.name + ' 팔로워'), h('th', {scope: 'col'}, '늘어난 수'), h('th', {scope: 'col'}, a.two)]; }), can && h('th', {scope: 'col'}, '고치기'))),
         h('tbody', null, ds.slice(0, st.old ? 999 : 10).map(function (d) { return h('tr', null, h('th', {scope: 'row'}, dot(d)), SNS.map(function (a) { var o = see(a.k, d), v = o && o.v; return [h('td', null, v ? full(v.f) : '-'), h('td', null, v ? more(step(a, d)) : '-'), h('td', null, v && v.p != null ? full(v.p) : '-')]; }), can && h('td', null, !SNS.some(function (a) { return rec(a.k, d); }) ? '주간보고' : h('button.g-chip', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': dot(d) + ' 수치 고치기', onclick: function () { write(d); }}, '고치기'))); })))),
         ds.length > 10 && h('button.g-chip', {type: 'button', onclick: function () { st.old = !st.old; snsBox.replaceWith(social()); }}, st.old ? '최근 10번만 보기' : ds.length + '번 모두 보기')]
-        : h('p', null, N ? '아직 적은 수치가 없습니다.' + (can ? ' 위의 단추를 눌러 첫 수치를 적어 주세요.' : '') : '기록을 불러오는 중입니다.'));
+        : h('p', null, N ? '아직 적은 수치가 없습니다.' + (can ? ' 위의 단추를 눌러 첫 수치를 적어 주세요.' : '') + ' 첫 수치가 들어오면 주별 표가 나옵니다.' : '기록을 불러오는 중입니다.'));
   }
   function iso(d) { return d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6); }
   function write(first) {
