@@ -131,10 +131,16 @@
       var b = h('button.mp-tab', {type: 'button', role: 'tab', id: 'tab-' + x[0], 'aria-selected': 'false', 'aria-controls': x[0]}); b.dataset.go = x[0]; var i = icons[x[0]] || ICON[x[0] === 'org' ? 'cgn' : x[0]] || ICON.other; b.append(typeof i === 'string' ? svg(i) : i, h('span', null, x[2] || x[1])); if (x[2]) b.setAttribute('aria-label', x[1]); if (x[0] === 'req') b.append(h('em.hide', {id: 'reqn'})); return b;
     }
     // 왼쪽 목록을 구역으로 나눈다. 구역에 없는 새 게시판은 '그 밖의 게시판'에 모인다
+    // 구역 제목을 누르면 접고 편다. 접은 구역은 이 기기에 기억한다
+    var FOLD = 'cgn-platform-fold', shut = {}; try { shut = JSON.parse(localStorage.getItem(FOLD)) || {}; } catch (e) { shut = {}; }
+    function fold(sec, name) {
+      shut[name] = !shut[name]; sec.classList.toggle('shut', shut[name]); sec.firstChild.setAttribute('aria-expanded', String(!shut[name]));
+      try { localStorage.setItem(FOLD, JSON.stringify(shut)); } catch (e) { /* 저장이 막힌 브라우저에서는 기억하지 않는다 */ }
+    }
     var put = {}; nav.replaceChildren.apply(nav, NAV.map(function (g) {
       var l = tabs.filter(function (x) { return g.of ? g.of.indexOf(x[0]) >= 0 : !put[x[0]] && !NAV.some(function (o) { return o.of && o.of.indexOf(x[0]) >= 0; }); }); if (!l.length) return null;
       if (g.of) l.sort(function (a, b) { return g.of.indexOf(a[0]) - g.of.indexOf(b[0]); }); l.forEach(function (x) { put[x[0]] = 1; });
-      return h('div.n-sec' + (g.tree ? '.n-tree' : ''), {role: 'presentation'}, h('div.n-head', {role: 'presentation'}, g.tree && svg(ICON.org), h('span', null, g.name)), h('div.n-list', {role: 'presentation'}, l.map(function (x) { return tab(g.tree ? [x[0], g.tree[x[0]] + ' 조직도', g.tree[x[0]]] : x); })));
+      return h('div.n-sec' + (g.tree ? '.n-tree' : '') + (shut[g.name] ? '.shut' : ''), {role: 'presentation'}, h('button.n-head', {type: 'button', 'aria-expanded': String(!shut[g.name]), onclick: function () { fold(this.parentElement, g.name); }}, g.tree && svg(ICON.org), h('span', null, g.name), svg('M6 9l6 6 6-6')), h('div.n-list', {role: 'presentation'}, l.map(function (x) { return tab(g.tree ? [x[0], g.tree[x[0]] + ' 조직도', g.tree[x[0]]] : x); })));
     }).filter(Boolean));
     window.XSRC = P.extra.map(P.srcName);
     page.querySelector('.g-who').textContent = P.master ? '이 일지는 본인에게만 보입니다.' : '이 일지는 본인과 소속 팀장, 마스터만 볼 수 있습니다.';

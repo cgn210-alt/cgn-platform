@@ -213,15 +213,19 @@ input[type=file]{font:inherit;font-size:13px;color:var(--color-fg-muted);max-wid
 @media (prefers-reduced-motion:reduce){.a-podium button{transition:none}.a-podium button:hover{transform:none}}
 
 /* 왼쪽 목록: 구역마다 제목과 선으로 나누고, 조직도는 CGN과 온누리교회를 가지로 잇는다 */
-.n-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#3b4452}
+.n-head{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:0;border:0;border-radius:8px;background:none;font:inherit;font-size:13px;font-weight:700;color:#3b4452;text-align:left;cursor:pointer}.n-head:hover{background:var(--cgn-soft)}
 .n-head svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--cgn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .n-tree .n-head{font-size:15px;color:var(--cgn-deep)}
+.n-head svg:last-child{width:16px;height:16px;margin-left:auto;stroke:#6b7482;stroke-width:2.2;transition:transform .15s}.shut .n-head svg:last-child{transform:rotate(-90deg)}
+/* 접은 구역 안에 지금 보는 화면이나 기다리는 요청이 있으면 제목에 표시한다 */
+.n-sec.shut .n-list{display:none}.shut:has(.mp-tab[aria-selected="true"]) .n-head{color:var(--cgn-dark);background:var(--cgn-soft)}.shut:has(#reqn:not(.hide)) .n-head span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--cgn);vertical-align:middle}
+@media (prefers-reduced-motion:reduce){.n-head svg:last-child{transition:none}}
 @media (min-width:1101px){
   .mp .mp-tabs{gap:0;padding:12px}
-  .n-sec{flex:none;padding:9px 0 8px;border-top:1px solid #d8dde4}
-  .n-sec.n-tree{padding:10px 8px 8px;margin-bottom:12px;border:1px solid #d8dde4;border-radius:12px;background:#fafbfc}
+  .n-sec{flex:none;padding:6px 0;border-top:1px solid #d8dde4}
+  .n-sec.n-tree{padding:6px 8px;margin-bottom:8px;border:1px solid #d8dde4;border-radius:12px;background:#fafbfc}
   .n-tree+.n-sec{border-top:0;padding-top:0}
-  .n-head{padding:0 14px 3px}.n-tree .n-head{padding:0 6px 6px}
+  .n-head{min-height:32px;padding:4px 10px 4px 14px}.n-tree .n-head{min-height:34px;padding:4px 2px 4px 6px}
   .n-list{display:grid;gap:1px}
   .n-list .mp-tab{min-height:34px;padding:5px 14px}.n-list .mp-tab[aria-selected="true"]::before{top:8px;bottom:8px}
   .n-tree .n-list{margin-left:15px}
@@ -231,8 +235,8 @@ input[type=file]{font:inherit;font-size:13px;color:var(--color-fg-muted);max-wid
 }
 @media (max-width:1100px){
   .mp .mp-tabs{display:block;max-width:none;padding:4px 12px}
-  .n-sec{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-top:1px solid #d8dde4}.n-sec:first-child{border-top:0}
-  .n-head{min-height:40px;gap:5px}.n-tree .n-head{font-size:14px}.n-head svg{width:17px;height:17px}
+  .n-sec{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-top:1px solid #d8dde4}.n-sec:first-child{border-top:0}
+  .n-head{min-height:40px;gap:5px;padding:4px 6px}.n-tree .n-head{font-size:14px}.n-head svg{width:17px;height:17px}
   .n-list{display:flex;flex-wrap:wrap;gap:2px 4px}
   .n-list .mp-tab{flex:none;flex-direction:row;justify-content:center;min-height:40px;padding:6px 10px;font-size:14px;letter-spacing:0}.n-list .mp-tab svg{display:none}
   .n-tree .n-list .mp-tab{border:1px solid #d8dde4}
