@@ -1,9 +1,11 @@
 // 주간업무보고: 팀별 작성 현황과 취합본. 경영관리실 PC의 주간보고.py가 공유 드라이브를 보고 yt-data 가지의 weekly.json에 올린 것을 읽는다
 // 저장소가 공개라 현황에는 팀 이름과 시각, 장 수만 있다. 파일은 드라이브 검색으로 열어, 폴더 권한이 있는 사람만 볼 수 있다
+// 보고 본문은 Firebase(views/weeklydoc)에 있고 '주간업무보고 본문' 권한이 있는 사람만 읽는다. 같은 PC의 본문.py가 넣는다
 (function (P) {
   var h = P.h, URL_ = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/weekly.json', FOLDER = '011_주간업무보고_매주(목)';
   var TEAMS = [['hr', '01', '인사팀'], ['it', '02', 'IT솔루션팀'], ['ops', '03', '운영관리팀']], LAST = '11.경영관리실_주간업무보고_', box = null, got = 0;
-  P.pages.weekly = {make: make, refresh: function () {}, open: load};
+  var doc = null, body = null, day = '', asked = false, failed = false;
+  P.pages.weekly = {make: make, refresh: function () {}, open: function () { load(); read(); }, wake: read, rows: rows, show: show, waiting: function () { return !may() || doc ? '' : failed ? '주간업무보고 본문을 불러오지 못해 결과에서 빠져 있습니다.' : '주간업무보고 본문을 불러오는 중입니다.'; }};
 
   function find(name) { return 'https://drive.google.com/drive/search?q=' + encodeURIComponent('title:"' + name + '"') + '&authuser=' + encodeURIComponent(P.$('who').textContent); } // 구글 계정이 여러 개여도 로그인한 회사 계정으로 연다
   function link(name, text, on) { return h('a.w-btn' + (on ? '.on' : ''), {href: find(name), target: '_blank', rel: 'noopener noreferrer'}, text); }
@@ -15,13 +17,40 @@
 
   function make() {
     box = h('div', {'aria-live': 'polite'}, h('p.g-small', null, '불러오는 중입니다.')); got = 0;
-    return [h('h2', null, '주간업무보고'), h('p.mp-small', null, '팀별 파일을 드라이브에서 열어 쓰고 저장하면, 세 팀이 모두 작성된 뒤 인사팀, IT솔루션팀, 운영관리팀 차례로 경영관리실 파일에 취합됩니다.'), box];
+    return [h('h2', null, '주간업무보고'), h('p.mp-small', null, '팀별 파일을 드라이브에서 열어 쓰고 저장하면, 세 팀이 모두 작성된 뒤 인사팀, IT솔루션팀, 운영관리팀 차례로 경영관리실 파일에 취합됩니다.'), box, body = h('div')];
   }
   function load() {
     if (Date.now() - got < 6e4) return; got = Date.now();
     fetch(URL_ + '?t=' + Math.floor(got / 6e4)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(draw).catch(function () {
       got = 0; box.replaceChildren(h('p.g-small', null, '현황을 불러오지 못했습니다. ', h('button.w-btn', {type: 'button', onclick: load}, '다시 불러오기')));
     });
+  }
+  /* 보고 본문 */
+  function may() { return P.live.indexOf('weeklydoc') >= 0; }
+  function read() {
+    if (asked || !may()) return; asked = true; failed = false; paper();
+    P.read('views/weeklydoc').then(function (s) { doc = s ? JSON.parse(s).weeks : []; if (!day && doc[0]) day = doc[0].d; paper(); P.run.touch(['extra'], ['results']); })
+      .catch(function () { asked = false; failed = true; paper(); P.run.touch([], ['results']); });
+  }
+  function rows() {
+    return (doc || []).flatMap(function (w) {
+      var iso = '20' + w.d.slice(0, 2) + '-' + w.d.slice(2, 4) + '-' + w.d.slice(4);
+      return w.items.map(function (x, i) { return {key: 'weekly/' + w.d + '-' + i, src: P.srcName('weekly'), board: 'weekly', view: 'weekly', ref: w.d + '-' + i, year: iso.slice(0, 4), dept: x[0], title: x[1], meta: x[0] + ' · ' + report(w.d) + ' 보고', body: x[2], days: [[iso, iso]], months: []}; });
+    });
+  }
+  function show(ref) {
+    day = ref.slice(0, 6); load(); paper(); var e = body.querySelector('[data-at="' + ref + '"]'); if (!e) return; e.classList.add('mp-hit');
+    setTimeout(function () { e.scrollIntoView({block: 'center'}); }, 60);
+  }
+  function paper() {
+    if (!may()) return; var at = (doc || []).map(function (w) { return w.d; }).indexOf(day), w = (doc || [])[at];
+    if (!w) { body.replaceChildren(h('section.k-doc', null, h('h3', null, '보고 내용'), h('p.g-small', null, failed ? ['본문을 불러오지 못했습니다. ', h('button.w-btn', {type: 'button', onclick: read}, '다시 불러오기')] : doc ? '아직 올린 본문이 없습니다.' : '불러오는 중입니다.'))); return; }
+    var go = function (d) { day = d; paper(); }, pick = h('select.w-in', {'aria-label': '보고일 고르기', onchange: function () { go(this.value); }}, doc.map(function (x) { return h('option', {value: x.d}, report(x.d)); })); pick.value = day;
+    var teams = w.items.map(function (x) { return x[0]; }).filter(function (t, i, l) { return l.indexOf(t) === i; });
+    body.replaceChildren(h('section.k-doc', {'aria-label': report(day) + ' 보고 내용'}, h('div.k-head', null, h('h3', null, '보고 내용'), h('div.k-pick', null, h('button.w-btn', {type: 'button', disabled: !doc[at + 1], onclick: function () { go(doc[at + 1].d); }}, '지난주'), pick, h('button.w-btn', {type: 'button', disabled: !at, onclick: function () { go(doc[at - 1].d); }}, '다음 주'))),
+      h('div.k-papers.is-' + Math.min(teams.length, 3), null, teams.map(function (t) {
+        return h('section.mp-panel', null, h('h4', null, t), w.items.map(function (x, i) { return x[0] === t && h('div.k-item', {'data-at': day + '-' + i}, h('h5', null, x[1]), x[2].length > 0 && h('ul', null, x[2].map(function (l) { return h('li' + (/^[-–]/.test(l) ? '.is-sub' : ''), null, l.replace(/^[-–]\s*/, '')); }))); }));
+      })), h('p.g-small', null, '파워포인트의 글만 옮긴 것입니다. 그림과 표는 드라이브의 파일에서 봐 주세요.')));
   }
   function draw(v) {
     var w = v.weeks[0], past = v.weeks.slice(1), over = new Date() > end(w);

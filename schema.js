@@ -41,6 +41,7 @@ window.P = {
     road: {name: '연간 로드맵', kind: 'view', order: 4, base: 'view'},
     meeting: {name: '주간회의 보고서', kind: 'view', order: 5, base: 'none'},
     weekly: {name: '주간업무보고', kind: 'view', order: 5.5, base: 'view', lazy: true},
+    weeklydoc: {name: '주간업무보고 본문', kind: 'view', order: 5.6, base: 'none', host: 'weekly', lazy: true},
     year: {name: '연간 누적', kind: 'view', order: 6, base: 'none'},
     budget: {name: '2027 예산', kind: 'view', order: 7, base: 'none'},
     budgetpost: {name: '예산 게시글', kind: 'items', order: 8, base: 'none', host: 'budget', title: 'title', fields: {

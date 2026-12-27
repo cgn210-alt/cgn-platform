@@ -143,7 +143,7 @@
       if (g.of) l.sort(function (a, b) { return g.of.indexOf(a[0]) - g.of.indexOf(b[0]); }); l.forEach(function (x) { put[x[0]] = 1; });
       return h('div.n-sec' + (g.tree ? '.n-tree' : '') + (isShut(g.name) ? '.shut' : ''), {role: 'presentation'}, h('button.n-head', {type: 'button', 'aria-expanded': String(!isShut(g.name)), onclick: function () { fold(this.parentElement, g.name); }}, g.tree && svg(ICON.org), h('span', null, g.name), svg('M6 9l6 6 6-6')), h('div.n-list', {role: 'presentation'}, l.map(function (x) { return tab(g.tree && g.tree[x[0]] ? [x[0], g.tree[x[0]] + ' 조직도', g.tree[x[0]]] : x, g.sub && l.some(function (o) { return o[0] === g.sub[x[0]]; })); })));
     }).filter(Boolean));
-    var finds = P.finds(); window.XVIEW = {}; if (P.live.indexOf('church') >= 0) finds.push('church'); window.XSRC = finds.map(P.srcName);
+    var finds = P.finds(); window.XVIEW = {}; P.LATE.forEach(function (x) { if (P.late(x)) finds.push(x[1]); }); window.XSRC = finds.map(P.srcName);
     finds.forEach(function (b) { var v = P.boards[b].host || b; (window.XVIEW[v] = window.XVIEW[v] || []).push(P.srcName(b)); });
     page.querySelector('.g-who').textContent = P.master ? '이 일지는 본인에게만 보입니다.' : '이 일지는 본인과 소속 팀장, 마스터만 볼 수 있습니다.';
     var wl = page.querySelector('#worklog'), lead = page.querySelector('.g-who').parentElement; lead.classList.add('g-mine'); lead.after(h('p.mp-small.g-other.hide', null, '읽기만 할 수 있습니다. 업무를 돕고 나누는 데에만 써 주세요.'));

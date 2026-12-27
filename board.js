@@ -204,9 +204,11 @@
           tel: tel.map(function (k) { return String(r[k] || '').replace(/-/g, ''); }).filter(Boolean), calls: tel.flatMap(function (k) { return r[k] ? String(r[k]).split(', ').map(function (v) { return [F[k].label, v]; }) : []; }),
           body: of('long').flatMap(function (k) { return String(r[k] || '').split('\n').filter(Boolean); }), days: of('date').filter(function (k) { return r[k]; }).map(function (k) { return [r[k], r[k]]; }), months: []};
       });
-    }).concat(P.live.indexOf('church') >= 0 ? P.pages.church.rows() : []);
+    }).concat(P.LATE.filter(P.late).flatMap(function (x) { return P.pages[x[1]].rows(); }));
   };
-  // 온누리교회 조직도는 커서 처음 검색할 때 읽는다
-  P.wake = function () { if (P.live.indexOf('church') >= 0) P.pages.church.open(); };
-  P.waking = function () { return P.live.indexOf('church') >= 0 ? P.pages.church.waiting() : ''; };
+  // 따로 읽는 자료는 처음 검색할 때 읽는다: [필요한 권한, 화면]
+  P.LATE = [['church', 'church'], ['weeklydoc', 'weekly']];
+  P.late = function (x) { return P.live.indexOf(x[0]) >= 0 && P.live.indexOf(x[1]) >= 0; };
+  P.wake = function () { P.LATE.filter(P.late).forEach(function (x) { (P.pages[x[1]].wake || P.pages[x[1]].open)(); }); };
+  P.waking = function () { return P.LATE.filter(P.late).map(function (x) { return P.pages[x[1]].waiting(); }).filter(Boolean).join(' '); };
 })(window.P);
