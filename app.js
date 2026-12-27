@@ -127,8 +127,8 @@
     if (P.master) { view('admin', h('div', {id: 'adminbox'})); tabs.push(['admin', '관리']); }
     var keep = tabs.map(function (x) { return x[0]; }); Object.keys(views).forEach(function (k) { if (keep.indexOf(k) < 0) views[k].remove(); });
     var first = tabs[0][0]; // 처음 여는 화면은 목록 차례와 상관없이 업무판이다
-    function tab(x) {
-      var b = h('button.mp-tab', {type: 'button', role: 'tab', id: 'tab-' + x[0], 'aria-selected': 'false', 'aria-controls': x[0]}); b.dataset.go = x[0]; var i = icons[x[0]] || ICON[x[0] === 'org' ? 'cgn' : x[0]] || ICON.other; b.append(typeof i === 'string' ? svg(i) : i, h('span', null, x[2] || x[1])); if (x[2]) b.setAttribute('aria-label', x[1]); if (x[0] === 'req') b.append(h('em.hide', {id: 'reqn'})); return b;
+    function tab(x, sub) {
+      var b = h('button.mp-tab' + (sub ? '.n-sub' : ''), {type: 'button', role: 'tab', id: 'tab-' + x[0], 'aria-selected': 'false', 'aria-controls': x[0]}); b.dataset.go = x[0]; var i = icons[x[0]] || ICON[x[0] === 'org' ? 'cgn' : x[0]] || ICON.other; b.append(typeof i === 'string' ? svg(i) : i, h('span', null, x[2] || x[1])); if (x[2]) b.setAttribute('aria-label', x[1]); if (x[0] === 'req') b.append(h('em.hide', {id: 'reqn'})); return b;
     }
     // 왼쪽 목록을 구역으로 나눈다. 구역에 없는 새 게시판은 '그 밖의 게시판'에 모인다
     // 구역 제목을 누르면 접고 편다. 처음에는 모두 접혀 있고, 펴고 접은 것은 이 기기에 기억한다
@@ -141,7 +141,7 @@
     var put = {}; nav.replaceChildren.apply(nav, NAV.map(function (g) {
       var l = tabs.filter(function (x) { return g.of ? g.of.indexOf(x[0]) >= 0 : !put[x[0]] && !NAV.some(function (o) { return o.of && o.of.indexOf(x[0]) >= 0; }); }); if (!l.length) return null;
       if (g.of) l.sort(function (a, b) { return g.of.indexOf(a[0]) - g.of.indexOf(b[0]); }); l.forEach(function (x) { put[x[0]] = 1; });
-      return h('div.n-sec' + (g.tree ? '.n-tree' : '') + (isShut(g.name) ? '.shut' : ''), {role: 'presentation'}, h('button.n-head', {type: 'button', 'aria-expanded': String(!isShut(g.name)), onclick: function () { fold(this.parentElement, g.name); }}, g.tree && svg(ICON.org), h('span', null, g.name), svg('M6 9l6 6 6-6')), h('div.n-list', {role: 'presentation'}, l.map(function (x) { return tab(g.tree ? [x[0], g.tree[x[0]] + ' 조직도', g.tree[x[0]]] : x); })));
+      return h('div.n-sec' + (g.tree ? '.n-tree' : '') + (isShut(g.name) ? '.shut' : ''), {role: 'presentation'}, h('button.n-head', {type: 'button', 'aria-expanded': String(!isShut(g.name)), onclick: function () { fold(this.parentElement, g.name); }}, g.tree && svg(ICON.org), h('span', null, g.name), svg('M6 9l6 6 6-6')), h('div.n-list', {role: 'presentation'}, l.map(function (x) { return tab(g.tree && g.tree[x[0]] ? [x[0], g.tree[x[0]] + ' 조직도', g.tree[x[0]]] : x, g.sub && l.some(function (o) { return o[0] === g.sub[x[0]]; })); })));
     }).filter(Boolean));
     window.XSRC = P.extra.map(P.srcName);
     page.querySelector('.g-who').textContent = P.master ? '이 일지는 본인에게만 보입니다.' : '이 일지는 본인과 소속 팀장, 마스터만 볼 수 있습니다.';
@@ -155,9 +155,10 @@
     var on = {team: P.team.draw, admin: P.admin.draw}; Object.keys(P.pages).forEach(function (k) { if (P.pages[k].open) on[k] = P.pages[k].open; }); document.querySelectorAll('.mp-tab').forEach(function (b) { if (on[b.dataset.go]) b.addEventListener('click', on[b.dataset.go]); if (P.master) b.addEventListener('click', function () { if (b.dataset.go !== 'worklog' && P.logOf) log(P.key); else if (b.dataset.go === 'worklog') whose(); }); });
     if (P.master) P.admin.draw(); var want = location.hash.slice(2), all = [].slice.call(document.querySelectorAll('.mp-tab')); (all.filter(function (x) { return x.dataset.go === want; })[0] || all.filter(function (x) { return x.dataset.go === first; })[0]).click();
   }
-  var NAV = [{name: '조직도', of: ['org', 'church'], tree: {org: 'CGN', church: '온누리교회'}}, {name: '업무', of: ['board', 'worklog', 'duty', 'calendar', 'road']}, {name: '보고·예산', of: ['meeting', 'year', 'budget']},
-    {name: 'CGN 자료', of: ['tube', 'story', 'award']}, {name: '안내', of: ['phone', 'team', 'plan']}, {name: '그 밖의 게시판'}, {name: '관리', of: ['req', 'admin']}];
-  var ICON = {award: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 15v4M8 20h8', tube: 'M3 5h18v14H3zM10 9l5 3-5 3z', cgn: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3', church: 'M12 2v6M9.5 4.5h5M5 21v-8l7-5 7 5v8zM10 21v-5h4v5', org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
+  var NAV = [{name: '조직도', of: ['org', 'team', 'church'], tree: {org: 'CGN', church: '온누리교회'}, sub: {team: 'org'}}, {name: '업무', of: ['board', 'worklog', 'duty', 'calendar', 'road']}, {name: '보고·예산', of: ['meeting', 'year', 'budget']},
+    {name: 'CGN 자료', of: ['tube', 'story', 'award']}, {name: '시설현황', of: ['place', 'facility', 'asset']}, {name: '안내', of: ['phone', 'plan']}, {name: '그 밖의 게시판'}, {name: '관리', of: ['req', 'admin']}];
+  // sub: 다른 화면의 아래 가지로 보일 화면. 윗가지를 볼 권한이 없으면 보통 가지로 나온다
+  var ICON = {place: 'M4 21V6l8-3 8 3v15M2 21h20M9 21v-4h6v4M8 9h2m4 0h2M8 13h2m4 0h2', facility: 'M14.5 6.500a4 4 0 0 1 5-3.800l-2.500 2.500.8 2.200 2.200.8 2.500-2.500a4 4 0 0 1-5.500 4.300L8.500 18.500a2 2 0 0 1-3-3z', asset: 'M3 16v-4l2-5h12l3 5v4zM3 12h17M6 16v2m11-2v2M7 14h1m7 0h1', award: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 15v4M8 20h8', tube: 'M3 5h18v14H3zM10 9l5 3-5 3z', cgn: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3', church: 'M12 2v6M9.5 4.5h5M5 21v-8l7-5 7 5v8zM10 21v-5h4v5', org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
   function svg(d) { var n = 'http://www.w3.org/2000/svg', s = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
 
   // 팀 이름과 새 팀을 전용 화면에 맞춘다

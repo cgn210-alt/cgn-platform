@@ -102,3 +102,18 @@ window.P = {
     }}
   }
 };
+
+// 시설현황 세 게시판은 같은 칸을 쓰고 구분만 다르다(facility.js). 비용과 계약이 들어 있어 기본 권한은 '안 보임'
+(function (B) {
+  var add = function (id, name, order, kinds) {
+    var f = {title: {label: '이름', type: 'text', need: true}, kind: {label: '구분', type: 'select', need: true, opts: kinds}, state: {label: '상태', type: 'select', need: true, opts: ['사용 중', '진행', '예정', '확인 필요', '보류', '완료', '종료']},
+      place: {label: '위치', type: 'text'}, use: {label: '쓰임·내용', type: 'long'}, hold: {label: '소유·계약 형태', type: 'text'}, size: {label: '규모(면적, 대수)', type: 'text'}, floors: {label: '층별(한 줄에 층 | 면적 | 쓰임)', type: 'long'},
+      from: {label: '시작일(공사는 공사한 날)', type: 'date'}, end: {label: '만료일', type: 'date'}, cycle: {label: '점검·납부 주기', type: 'text'}, vendor: {label: '업체·상대', type: 'text'}, cost: {label: '비용', type: 'text'}, owner: {label: '담당', type: 'text'},
+      note: {label: '확인할 점', type: 'long'}, src: {label: '출처', type: 'text'}, asof: {label: '자료 기준일', type: 'date'}, order: {label: '순서', type: 'number'}};
+    if (id !== 'place') { delete f.hold; delete f.floors; }
+    Object.keys(f).forEach(function (k, i) { f[k].order = i + 1; }); B[id] = {name: name, kind: 'items', order: order, base: 'none', title: 'title', fields: f};
+  };
+  add('place', '건물·공간', 10.81, ['CGN 건물', '교회 안 공간', '임차 공간', '보관 창고', '해외 사무실']);
+  add('facility', '시설 점검·계약', 10.82, ['소방·전기·안전보건', '보안·출입', '위생·환경', '전산·통신 설비', '공과금', '공사·수선']);
+  add('asset', '차량·렌탈·기타', 10.83, ['법인차', '렌터카', '렌탈 기기', '보험', '용역']);
+})(window.P.BOARDS);
