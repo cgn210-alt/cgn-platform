@@ -1,0 +1,41 @@
+// 주간업무보고: 팀별 작성 현황과 취합본. 경영관리실 PC의 주간보고.py가 공유 드라이브를 보고 yt-data 가지의 weekly.json에 올린 것을 읽는다
+// 저장소가 공개라 현황에는 팀 이름과 시각, 장 수만 있다. 파일은 드라이브 검색으로 열어, 폴더 권한이 있는 사람만 볼 수 있다
+(function (P) {
+  var h = P.h, URL_ = 'https://raw.githubusercontent.com/cgn210-alt/cgn-platform/yt-data/weekly.json', FOLDER = '011_주간업무보고_매주(목)';
+  var TEAMS = [['hr', '01', '인사팀'], ['it', '02', 'IT솔루션팀'], ['ops', '03', '운영관리팀']], LAST = '11.경영관리실_주간업무보고_', box = null, got = 0;
+  P.pages.weekly = {make: make, refresh: function () {}, open: load};
+
+  function find(name) { return 'https://drive.google.com/drive/search?q=' + encodeURIComponent('title:"' + name + '"') + '&authuser=' + encodeURIComponent(P.$('who').textContent); } // 구글 계정이 여러 개여도 로그인한 회사 계정으로 연다
+  function link(name, text, on) { return h('a.w-btn' + (on ? '.on' : ''), {href: find(name), target: '_blank', rel: 'noopener noreferrer'}, text); }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function time(s) { var d = new Date(s * 1000); return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function report(c) { return '20' + c.slice(0, 2) + '.' + Number(c.slice(2, 4)) + '.' + Number(c.slice(4)); }
+  function end(w) { var p = w.due.split('-'); return new Date(+p[0], p[1] - 1, +p[2], 14); }
+  function dueText(w) { var d = end(w); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + '일월화수목금토'[d.getDay()] + ') 오후 2시'; }
+
+  function make() {
+    box = h('div', {'aria-live': 'polite'}, h('p.g-small', null, '불러오는 중입니다.')); got = 0;
+    return [h('h2', null, '주간업무보고'), h('p.mp-small', null, '팀별 파일을 드라이브에서 열어 쓰고 저장하면, 세 팀이 모두 작성된 뒤 인사팀, IT솔루션팀, 운영관리팀 차례로 경영관리실 파일에 취합됩니다.'), box];
+  }
+  function load() {
+    if (Date.now() - got < 6e4) return; got = Date.now();
+    fetch(URL_ + '?t=' + Math.floor(got / 6e4)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(draw).catch(function () {
+      got = 0; box.replaceChildren(h('p.g-small', null, '현황을 불러오지 못했습니다. ', h('button.w-btn', {type: 'button', onclick: load}, '다시 불러오기')));
+    });
+  }
+  function draw(v) {
+    var w = v.weeks[0], past = v.weeks.slice(1), over = new Date() > end(w);
+    box.replaceChildren(h('section.mp-panel.k-now', null,
+      h('div.k-head', null, h('h3', null, report(w.d) + ' 보고'), h('p', null, '마감 ', h('b', null, dueText(w))), link(FOLDER, '드라이브 폴더')),
+      h('ul.k-teams', null, TEAMS.map(function (t) {
+        var at = w.teams[t[0]]; return h('li', null, h('h4', null, t[2]), h('em.f-state' + (at ? '.k-ok' : over ? '.k-late' : ''), null, at ? '작성됨' : over ? '마감 지남' : '작성 전'), h('p.g-small', null, at ? time(at) + ' 저장' : '빈 양식이 준비돼 있습니다.'), link(t[1] + '.' + t[2] + '_' + w.d, '파일 열기', !at));
+      })),
+      h('div.k-sum', null, h('div', null, h('h4', null, '경영관리실 취합본'), h('p.g-small', null, w.done ? time(w.done.at) + ' 저장, ' + w.done.n + '장' : '세 팀이 모두 작성하면 만들어집니다.')), w.done && link(LAST + w.d, '취합본 열기', true))),
+      past.length ? h('section.k-past', null, h('h3', null, '지난 보고'), h('div.mp-panel.k-scroll', {tabindex: '0', role: 'region', 'aria-label': '지난 보고'}, h('table.mp-table', null,
+        h('thead', null, h('tr', null, ['보고일'].concat(TEAMS.map(function (t) { return t[2]; }), '취합본').map(function (t) { return h('th', {scope: 'col'}, t); }))),
+        h('tbody', null, past.map(function (x) {
+          return h('tr', null, h('th', {scope: 'row'}, report(x.d)), TEAMS.map(function (t) { var at = x.teams[t[0]]; return h('td', null, at ? h('a', {href: find(t[1] + '.' + t[2] + '_' + x.d), target: '_blank', rel: 'noopener noreferrer'}, time(at)) : '없음'); }), h('td', null, x.done ? h('a', {href: find(LAST + x.d), target: '_blank', rel: 'noopener noreferrer'}, x.done.n + '장') : '없음'));
+        }))))) : '',
+      h('p.g-small.k-note', null, '현황은 평일 9시부터 19시까지 10분마다 확인해 바뀐 때만 올립니다. 마지막으로 바뀐 때: ' + time(v.at)));
+  }
+})(window.P);
