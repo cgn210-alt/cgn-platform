@@ -75,18 +75,22 @@
   }
   // 상장처럼 글자를 읽어야 하는 이미지. 자르지 않고 긴 쪽을 1280 이하로 줄여 약 300KB 안으로 저장한다
   function shot(f, v) {
-    var box = h('span.o-photo.a-pick'), pick = h('input', {type: 'file', accept: 'image/*', 'aria-label': f.label + ' 고르기', onchange: function () {
-      if (!this.files[0]) return; var img = new Image(), url = URL.createObjectURL(this.files[0]);
-      img.onerror = function () { URL.revokeObjectURL(url); P.say('이 파일은 이미지로 열 수 없습니다. JPG나 PNG로 저장해 다시 골라 주세요.', true); };
-      img.onload = function () {
-        var s = Math.min(1, 1280 / Math.max(img.width, img.height)), q = .86, x = '';
-        do { var w = Math.max(1, Math.round(img.width * s)), t = Math.max(1, Math.round(img.height * s)), c = h('canvas', {width: w, height: t}), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, t); g.drawImage(img, 0, 0, w, t); x = c.toDataURL('image/jpeg', q); if (q > .7) q -= .08; else s *= .85; } while (x.length > 400000 && s > .02);
-        URL.revokeObjectURL(url); set(x);
-      }; img.src = url;
-    }});
+    var box = h('span.o-photo.a-pick'), pick = h('input', {type: 'file', accept: 'image/*', 'aria-label': f.label + ' 고르기', onchange: function () { if (this.files[0]) B.shrink(this.files[0], f.max).then(set, function (e) { P.say(e.message, true); }); }});
     function set(x) { box.value = x || ''; box.replaceChildren.apply(box, [x && h('img', {src: x, alt: '지금 이미지'}), pick].filter(Boolean)); }
     set(v); return box;
   }
+  // 다시 그려 저장하므로 사진 파일에 든 위치 정보는 남지 않는다
+  B.shrink = function (file, max) {
+    return new Promise(function (ok, bad) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); bad(new Error('이 파일은 이미지로 열 수 없습니다. JPG나 PNG로 저장해 다시 골라 주세요.')); };
+      img.onload = function () {
+        var s = Math.min(1, 1280 / Math.max(img.width, img.height)), q = .86, x = '';
+        do { var w = Math.max(1, Math.round(img.width * s)), t = Math.max(1, Math.round(img.height * s)), c = h('canvas', {width: w, height: t}), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, t); g.drawImage(img, 0, 0, w, t); x = c.toDataURL('image/jpeg', q); if (q > .7) q -= .08; else s *= .85; } while (x.length > (max || 400000) && s > .02);
+        URL.revokeObjectURL(url); ok(x);
+      }; img.src = url;
+    });
+  };
   // 큰 이미지는 지금 항목과 바뀌기 전 기록에만 남기고, 새 내용의 기록에는 표시만 적어 자료가 거듭 쌓이지 않게 한다
   function slim(id, old, now, keep) {
     var F = (P.boards[id] || {}).fields || {}; old = old && Object.assign({}, old); now = now && Object.assign({}, now);
@@ -145,6 +149,7 @@
     else { m[(own ? 'private/' : 'items/') + id + '/' + item] = null; m['gone/' + id + '/' + item] = at; }
     m['log/' + id + '/' + P.newId()] = log; return m;
   };
+  B.commit = commit;
   function commit(id, item, was, now, own, hide) {
     var cur = item && (own ? P.secret[id] : P.items[id] || {})[item];
     if (item && (!cur || cur.at !== was.at)) { P.say('그 사이 다른 사람이 고쳤습니다. 닫고 다시 열어 주세요.', true); return Promise.resolve(false); }

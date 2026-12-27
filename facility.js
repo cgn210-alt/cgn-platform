@@ -18,14 +18,14 @@
   }
 
   function page(id) {
-    var st = {q: '', kind: ''}, head = null, out = null, q = null;
-    P.pages[id] = {make: make, refresh: refresh, show: detail};
+    var st = {q: '', kind: '', pic: false}, head = null, out = null, q = null, seg = null, PIC = id === 'place' ? 'placepic' : '';
+    P.pages[id] = {make: make, refresh: refresh, open: function () { if (PIC) P.hear(PIC); }, show: detail};
     function rows() { return P.list(id).sort(function (a, b) { return (a.order || 999) - (b.order || 999) || String(b.from || '').localeCompare(String(a.from || '')) || String(a.title).localeCompare(String(b.title), 'ko'); }); }
     function kinds(l) { var o = (((P.boards[id].fields || {}).kind || {}).opts || []).slice(); l.forEach(function (r) { if (o.indexOf(r.kind || '') < 0) o.push(r.kind || ''); }); return o.filter(function (k) { return l.some(function (r) { return (r.kind || '') === k; }); }); }
 
     function make() {
-      head = h('div'); out = h('div'); q = h('input.w-in', {type: 'search', placeholder: '이름, 업체, 담당, 위치로 찾기', 'aria-label': P.boards[id].name + ' 찾기', oninput: function () { st.q = this.value; fill(); }}); refresh();
-      return [h('div.f-page', null, h('h2', null, P.boards[id].name), h('p.f-lead', null, LEAD[id]), head, h('div.f-find', null, q), out), P.can(id, 'propose') ? P.board.panel(id, false) : ''];
+      head = h('div'); out = h('div'); seg = h('div'); q = h('input.w-in', {type: 'search', placeholder: '이름, 업체, 담당, 위치로 찾기', 'aria-label': P.boards[id].name + ' 찾기', oninput: function () { st.q = this.value; fill(); }}); refresh();
+      return [h('div.f-page', null, h('h2', null, P.boards[id].name), h('p.f-lead', null, LEAD[id]), head, seg, h('div.f-find', null, q), out), P.can(id, 'propose') ? P.board.panel(id, false) : ''];
     }
     function refresh() {
       if (!out) return; soon(); fill();
@@ -37,6 +37,9 @@
       head.replaceChildren(l.length ? h('section.mp-panel.f-soon', {'aria-label': '기한이 다가온 것'}, h('h3', null, '기한이 다가온 것 ' + l.length + '건'), h('ul', null, l.map(function (r) { return h('li', null, h('button', {type: 'button', 'aria-haspopup': 'dialog', onclick: function () { detail(r.id); }}, h('b', null, r.title), h('span', null, day(r.end)), dday(r))); }))) : '');
     }
     function fill() {
+      if (PIC && P.can(PIC, 'view')) seg.replaceChildren(h('div.g-seg.f-seg', {role: 'group', 'aria-label': '보기 고르기'}, [[false, '목록'], [true, '현장 사진' + (P.heard(PIC) ? ' ' + pics().length : '')]].map(function (x) { return h('button.w-btn' + (st.pic === x[0] ? '.on' : ''), {type: 'button', 'aria-pressed': String(st.pic === x[0]), onclick: function () { st.pic = x[0]; fill(); }}, x[1]); })));
+      q.placeholder = st.pic ? '찍은 곳, 건물, 설명으로 찾기' : '이름, 업체, 담당, 위치로 찾기';
+      if (st.pic) { out.replaceChildren(gallery()); return; }
       var all = rows(), w = st.q.trim().toLowerCase(), ks = kinds(all); if (st.kind && ks.indexOf(st.kind) < 0) st.kind = '';
       var l = all.filter(function (r) { return (!st.kind || r.kind === st.kind) && (!w || ['title', 'kind', 'state', 'place', 'use', 'hold', 'size', 'floors', 'vendor', 'owner', 'cycle', 'cost', 'note'].map(function (k) { return r[k] || ''; }).join(' ').toLowerCase().indexOf(w) >= 0); });
       var chip = function (k, t, n) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(st.kind === k), onclick: function () { st.kind = k; fill(); }}, t + ' ' + n); };
@@ -49,13 +52,76 @@
       return h('dl.g-dl', null, f.map(function (x) { return x[1] ? [h('dt', null, x[0]), h('dd', null, x[1])] : null; }));
     }
     function card(r) {
-      return h('li.mp-panel' + (r.floors ? '.is-wide' : ''), null, h('div.f-top', null, h('h4', null, h('button', {type: 'button', 'aria-haspopup': 'dialog', onclick: function () { detail(r.id); }}, r.title)), badge(r), dday(r), r._own && h('em.f-state', null, '마스터만')),
+      return h('li.mp-panel' + (r.floors ? '.is-wide' : ''), null, cover(r), h('div.f-top', null, h('h4', null, h('button', {type: 'button', 'aria-haspopup': 'dialog', onclick: function () { detail(r.id); }}, r.title)), badge(r), dday(r), r._own && h('em.f-state', null, '마스터만')),
         r.use && h('p.f-use', null, r.use), lines(r), floors(r), r.note && h('p.f-note', null, h('b', null, '확인할 점 '), r.note));
     }
     function detail(k) {
-      var r = rows().filter(function (x) { return x.id === k; })[0]; if (!r) { P.say('그 사이 없어진 항목입니다.', true); return; }
-      P.board.modal(r.title, [h('div.f-top', null, badge(r), dday(r)), lines(r, true), floors(r),
-        h('div.g-foot', null, h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '닫기'), P.can(id, 'propose') && h('button.w-btn.on', {type: 'button', onclick: function () { P.board.open(id, k, null, function () { if (rows().some(function (x) { return x.id === k; })) detail(k); }); }}, '고치기'))], {wide: !!r.floors, id: id + '-' + k, sub: r.kind});
+      if (PIC) P.hear(PIC); var r = rows().filter(function (x) { return x.id === k; })[0]; if (!r) { P.say('그 사이 없어진 항목입니다.', true); return; }
+      P.board.modal(r.title, [h('div.f-top', null, badge(r), dday(r)), shots(r), lines(r, true), floors(r),
+        h('div.g-foot', null, h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '닫기'), P.can(id, 'propose') && h('button.w-btn.on', {type: 'button', onclick: function () { P.board.open(id, k, null, function () { if (rows().some(function (x) { return x.id === k; })) detail(k); }); }}, '고치기'))], {wide: !!r.floors || !!PIC, id: id + '-' + k, sub: r.kind});
+    }
+
+    /* 현장 사진: 최근에 찍은 것이 앞에 온다 */
+    function pics(k) {
+      var on = rows().map(function (r) { return r.id; });
+      return !PIC ? [] : P.list(PIC).filter(function (p) { return k ? p.place === k : P.master || on.indexOf(p.place) >= 0; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1; });
+    }
+    function thumb(p, back) { return h('button.f-shot', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': p.title + ' ' + day(p.date) + ' 사진 크게 보기', onclick: function () { zoom(p.id, back); }}, h('img', {src: p.img, alt: ''}), h('b', null, p.title), h('span', null, day(p.date) + (p._own ? ' · 마스터만' : ''))); }
+    function adder(r, text) { return h('button.w-btn', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': r.title + ' ' + text, onclick: function () { upload(r); }}, text); }
+    function cover(r) {
+      if (!PIC || !P.can(PIC, 'view')) return null; var l = pics(r.id);
+      if (l.length) return h('button.f-cover', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': r.title + ' 현장 사진 ' + l.length + '장 보기', onclick: function () { zoom(l[0].id); }}, h('img', {src: l[0].img, alt: ''}), h('span', null, l[0].title + ' · ' + day(l[0].date) + ' · ' + l.length + '장'));
+      return P.heard(PIC) && P.can(PIC, 'propose') ? h('button.f-cover.is-none', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': r.title + ' 사진 넣기', onclick: function () { upload(r); }}, '사진 넣기') : null;
+    }
+    function shots(r) {
+      if (!PIC || !P.can(PIC, 'view')) return null; var l = pics(r.id), may = P.can(PIC, 'propose'); if (!l.length && !may) return null;
+      return h('section.f-shots', {'aria-label': '현장 사진'}, h('div.f-shead', null, h('h3', null, '현장 사진' + (l.length ? ' ' + l.length + '장' : '')), may && adder(r, '사진 넣기')),
+        l.length ? h('div.f-wall', null, l.map(function (p) { return thumb(p, r.id); })) : h('p.g-small', null, P.heard(PIC) ? '아직 넣은 사진이 없습니다.' : '사진을 불러오는 중입니다.'));
+    }
+    function gallery() {
+      if (!P.heard(PIC)) return h('p.g-small', null, '사진을 불러오는 중입니다.');
+      var w = st.q.trim().toLowerCase(), may = P.can(PIC, 'propose'), rs = rows(), all = pics(), l = all.filter(function (p) { var r = rs.filter(function (x) { return x.id === p.place; })[0] || {}; return !w || [p.title, p.note, p.date, day(p.date), r.title, r.place].join(' ').toLowerCase().indexOf(w) >= 0; });
+      var lost = l.filter(function (p) { return !rs.some(function (r) { return r.id === p.place; }); });
+      // 찾는 말이 없으면 아직 사진이 없는 곳도 함께 보여 바로 넣을 수 있게 한다
+      var sec = rs.map(function (r) { var x = l.filter(function (p) { return p.place === r.id; }); return x.length || (!w && may) ? h('section.f-group', null, h('div.f-shead', null, h('h3', null, r.title, x.length > 0 && h('span', null, x.length + '장')), may && adder(r, '사진 넣기')), x.length ? h('div.f-wall', null, x.map(function (p) { return thumb(p); })) : h('p.g-small', null, '아직 넣은 사진이 없습니다.')) : null; }).filter(Boolean);
+      if (lost.length) sec.push(h('section.f-group', null, h('h3', null, '없어진 항목의 사진'), h('div.f-wall', null, lost.map(function (p) { return thumb(p); }))));
+      return h('div', null, sec.length ? sec : h('p', null, all.length ? '찾는 사진이 없습니다.' : '아직 넣은 사진이 없습니다.'));
+    }
+    // back: 닫을 때 돌아갈 항목
+    function zoom(k, back) {
+      var p = P.list(PIC).filter(function (x) { return x.id === k; })[0]; if (!p) { P.say('그 사이 없어진 사진입니다.', true); return; }
+      var l = pics(p.place), i = l.findIndex(function (x) { return x.id === k; }), r = rows().filter(function (x) { return x.id === p.place; })[0], go = function (n) { return h('button.w-btn', {type: 'button', disabled: !l[n], onclick: function () { zoom(l[n].id, back); }}, n < i ? '이전 사진' : '다음 사진'); };
+      P.board.modal(p.title, [h('img.a-big', {src: p.img, alt: p.title}), p.note && h('p.f-use', null, p.note),
+        h('div.g-foot', null, l.length > 1 && [go(i - 1), go(i + 1)], P.can(PIC, 'propose') && h('button.w-btn', {type: 'button', onclick: function () { P.board.open(PIC, k, null, function () { if (P.list(PIC).some(function (x) { return x.id === k; })) zoom(k, back); else if (r) detail(r.id); }); }}, '고치기·지우기'), r && h('button.w-btn.on', {type: 'button', onclick: function () { detail(r.id); }}, back ? '돌아가기' : '이 장소 보기'))],
+        {wide: true, id: 'zoom', sub: [r && r.title, day(p.date) + '에 찍음', l.length > 1 && (i + 1) + '/' + l.length].filter(Boolean).join(' · ')});
+    }
+    // 여러 장을 한 번에 올린다. 찍은 곳과 날짜는 함께 넣고 한 장씩은 나중에 고친다
+    function upload(r) {
+      var got = [], busy = false, now = new Date(), iso = function (d) { return d.getFullYear() + '-' + P.two(d.getMonth() + 1) + '-' + P.two(d.getDate()); };
+      var spot = h('input.w-in', {type: 'text', maxLength: 200, value: r.title, required: true}), date = h('input.w-in', {type: 'date', value: iso(now), max: iso(now), required: true}), note = h('textarea.w-in', {rows: 3, maxLength: 5000}), err = h('p.g-err', {role: 'alert'}), show = h('div.f-wall'), send = h('button.w-btn.on', {type: 'submit', disabled: true}, '');
+      var pick = h('input', {type: 'file', accept: 'image/*', multiple: true, 'aria-label': '사진 고르기', onchange: function () {
+        var l = Array.from(this.files), bad = 0; pick.value = ''; err.textContent = ''; if (!l.length || busy) return; if (got.length + l.length > 10) { err.textContent = '한 번에 10장까지 넣을 수 있습니다.'; return; }
+        // 휴대폰에서 찍은 사진은 파일 날짜가 찍은 날이다
+        if (!got.length && l[0].lastModified) date.value = iso(new Date(Math.min(l[0].lastModified, Date.now())));
+        busy = true; draw(); l.reduce(function (a, f) { return a.then(function () { return P.board.shrink(f, 260000).then(function (x) { got.push(x); }, function () { bad++; }); }); }, Promise.resolve()).then(function () { busy = false; if (bad) err.textContent = bad + '장은 이미지로 열 수 없습니다. JPG나 PNG로 저장해 다시 골라 주세요.'; draw(); });
+      }});
+      function draw() {
+        send.disabled = busy || !got.length; send.textContent = busy ? '사진 준비 중' : (got.length ? got.length + '장 ' : '') + (P.can(PIC, 'edit') ? '저장' : '승인 요청');
+        show.replaceChildren.apply(show, got.map(function (x, i) { return h('div.f-shot', null, h('img', {src: x, alt: '고른 사진 ' + (i + 1)}), h('button.w-btn', {type: 'button', 'aria-label': '고른 사진 ' + (i + 1) + ' 빼기', onclick: function () { if (busy) return; got.splice(i, 1); draw(); }}, '빼기')); }));
+      }
+      var lab = function (t, e, c) { return h('label.' + c, null, h('span', null, t), e); };
+      var form = h('form.g-form', {onsubmit: function (e) {
+        e.preventDefault(); if (busy || !got.length) return; var t = spot.value.trim(); if (!t) { err.textContent = '찍은 곳을 적어 주세요.'; return; }
+        busy = true; draw(); send.textContent = '저장하는 중'; var n = 0;
+        (function next() {
+          if (!got.length) { busy = false; P.say(P.can(PIC, 'edit') ? '사진 ' + n + '장을 저장했습니다.' : '사진 ' + n + '장의 승인을 요청했습니다.'); if (form.isConnected) detail(r.id); return; }
+          var v = {title: t, place: r.id, date: date.value, img: got[0]}; if (note.value.trim()) v.note = note.value.trim();
+          // 저장하지 못한 사진은 창에 남겨 다시 저장할 수 있게 한다
+          P.board.commit(PIC, null, null, v, !!r._own, !!r._own).then(function (ok) { if (!ok) { busy = false; draw(); return; } got.shift(); n++; next(); });
+        })();
+      }}, h('div.g-fields', null, h('div.g-lab.wide', null, h('span', null, '사진 * (한 번에 10장까지)'), h('span.o-photo', null, pick), show), lab('찍은 곳 * (예: 1층 비전홀)', spot, 'one'), lab('찍은 날 *', date, 'one'), lab('설명', note, 'wide')), err,
+        h('div.g-foot', null, h('button.w-btn', {type: 'button', onclick: function () { detail(r.id); }}, '취소'), send));
+      draw(); P.board.modal('현장 사진 넣기', form, {wide: true, sub: r.title});
     }
   }
 })(window.P);

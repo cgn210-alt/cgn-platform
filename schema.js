@@ -114,6 +114,10 @@ window.P = {
     Object.keys(f).forEach(function (k, i) { f[k].order = i + 1; }); B[id] = {name: name, kind: 'items', order: order, base: 'none', title: 'title', fields: f};
   };
   add('place', '건물·공간', 10.81, ['CGN 건물', '교회 안 공간', '임차 공간', '보관 창고', '해외 사무실']);
+  // 현장 사진은 건물·공간 화면 안에 나온다. 사진이 커서 그 화면을 열 때만 읽는다
+  B.placepic = {name: '현장 사진', kind: 'items', order: 10.815, base: 'none', host: 'place', own: true, lazy: true, title: 'title', fields: {
+    title: {label: '찍은 곳(예: 1층 비전홀)', type: 'text', order: 1, need: true}, place: {label: '건물·공간', type: 'ref', from: 'place', order: 2, need: true}, date: {label: '찍은 날', type: 'date', order: 3, need: true},
+    note: {label: '설명', type: 'long', order: 4}, img: {label: '사진', type: 'shot', order: 5, need: true, max: 260000}}};
   add('facility', '시설 점검·계약', 10.82, ['소방·전기·안전보건', '보안·출입', '위생·환경', '전산·통신 설비', '공과금', '공사·수선']);
   add('asset', '차량·렌탈·기타', 10.83, ['법인차', '렌터카', '렌탈 기기', '보험', '용역']);
 })(window.P.BOARDS);
