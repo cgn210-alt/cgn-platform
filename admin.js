@@ -145,7 +145,7 @@
     return h('div', null, h('p.g-small', null, P.BOARDS[b] ? '처음부터 있던 칸은 전용 화면이 쓰므로 숨길 수 없습니다. 이름과 고르기 내용은 바꿀 수 있고, 흐리게 보이는 내용은 색과 집계에 쓰여 바꿀 수 없습니다. 새 칸은 목록과 한 건 보기에 나옵니다.' : '칸 종류는 만든 뒤에 바꿀 수 없습니다. 다른 종류가 필요하면 새 칸을 만들고 예전 칸을 숨겨 주세요.'),
       h('ul.g-edit.g-flds', null, P.fieldsOf(d, true).map(function (f, i, l) {
         var x = d.fields[f];
-        return h('li' + (x.off ? '.off' : ''), null, field(x.label, x.label + ' 칸 이름', function (v) { if (v) put(f, 'label', v); }, {maxLength: 40}), h('span.g-small', null, P.TYPES[x.type]),
+        return h('li' + (x.off ? '.off' : ''), null, field(x.label, x.label + ' 칸 이름', function (v) { if (v) put(f, 'label', v); }, {maxLength: 40}), h('span.g-small', null, P.TYPES[x.type] || '전용 칸'),
           x.type !== 'select' ? h('span.g-none') : field((x.opts || []).join(', '), x.label + ' 고르기 내용', function (v) { var o = Array.from(new Set(v.split(',').map(function (s) { return s.trim(); }).filter(Boolean))); if (o.length) put(f, 'opts', o); }, {maxLength: 500, placeholder: '쉼표로 나눠 적기', disabled: !!(fixed[f] && fixed[f].lock), title: fixed[f] && fixed[f].lock ? '전용 화면의 색과 집계가 쓰는 값이라 바꿀 수 없습니다.' : null}),
           h('label.chk', null, h('input', {type: 'checkbox', checked: !!x.need, disabled: f === d.title, onchange: function () { put(f, 'need', this.checked || null); }}), h('span', null, '꼭 적기')),
           h('button.w-btn', {type: 'button', disabled: !i, 'aria-label': x.label + ' 위로', onclick: function () { swap('boards/' + b + '/fields/', l, i); }}, '↑'), fixed[f] || f === d.title ? h('span.g-none') : h('button.w-btn', {type: 'button', onclick: function () { put(f, 'off', x.off ? null : true); }}, x.off ? '다시 쓰기' : '숨기기'));

@@ -7,6 +7,7 @@ window.P = {
 
   // 칸의 종류. 새 종류는 여기에 한 줄을 더하고 board.js의 input()에 입력 방법을 적습니다
   TYPES: {text: '짧은 글', long: '긴 글', select: '고르기', team: '팀', date: '날짜', number: '숫자', check: '표시', link: '링크', photo: '사진'},
+  // 전용 화면만 쓰는 칸: shot 비율을 지키는 큰 이미지, ref 다른 게시판(from)의 항목 고르기
 
   // 전용 화면이 검색에서 쓰는 이름. 같은 이름의 새 게시판은 뒤에 '게시판'을 붙여 구분합니다
   NAMES: ['업무 카드', '업무일지', '일정', '업무분장', '예산', '연간 과제', '주간회의 보고서', '월별 요약', '로드맵', '스토리보드', '기본 기획'],
@@ -55,6 +56,20 @@ window.P = {
     scene: {name: '시기별 발자취', kind: 'items', order: 10, base: 'view', host: 'story', title: 'title', fields: {
       title: {label: '제목', type: 'text', order: 1, need: true}, from: {label: '시작 연도', type: 'text', order: 2, need: true, like: '^(19|20)[0-9]{2}$'},
       to: {label: '끝 연도', type: 'text', order: 3, need: true, like: '^(19|20)[0-9]{2}$'}, text: {label: '소개', type: 'long', order: 4}}},
+    award: {name: '수상이력', kind: 'items', order: 10.5, base: 'view', title: 'title', fields: {
+      title: {label: '작품·대상', type: 'text', order: 1, need: true}, name: {label: '상 이름', type: 'text', order: 2, need: true}, part: {label: '부문', type: 'text', order: 3},
+      grade: {label: '등급', type: 'select', order: 4, need: true, lock: true, opts: ['대상', '최우수상', '플래티넘', '금상', '1등', '우수상', '은상', '2등', '동상', '부문상', '특별상', '표창', '초청', '인증']},
+      date: {label: '날짜(2025, 2025-03, 2025-03-29)', type: 'text', order: 5, like: '^(19|20)[0-9]{2}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$'},
+      org: {label: '수상기관', type: 'ref', from: 'awardorg', order: 6, need: true}, by: {label: '제작', type: 'select', order: 7, opts: ['CGN', 'CGN AMERICA']}, kind: {label: '갈래', type: 'text', order: 8},
+      text: {label: '작품 소개', type: 'long', order: 9}, src: {label: '출처', type: 'text', order: 10}, link: {label: '자료 주소', type: 'link', order: 11}, note: {label: '확인할 점', type: 'text', order: 12}, star: {label: '대표 수상(최근 4건이 맨 위에 나옴)', type: 'check', order: 13}}},
+    awardorg: {name: '수상기관', kind: 'items', order: 10.6, base: 'view', host: 'award', own: true, title: 'name', fields: {
+      name: {label: '기관·시상식 이름', type: 'text', order: 1, need: true}, short: {label: '줄인 이름', type: 'text', order: 2}, eng: {label: '영문 이름', type: 'text', order: 3}, area: {label: '국내·해외', type: 'select', order: 4, need: true, lock: true, opts: ['국내', '해외']},
+      place: {label: '나라·도시', type: 'text', order: 5}, since: {label: '시작', type: 'text', order: 6}, about: {label: '기관 소개', type: 'long', order: 7}, prize: {label: '상 소개', type: 'long', order: 8},
+      link: {label: '링크', type: 'link', order: 9}, home: {label: '이 링크는 공식 누리집', type: 'check', order: 10}, note: {label: '확인할 점', type: 'text', order: 11}}},
+    // own: 추가와 고치기를 전용 화면이 맡아 기본 목록을 붙이지 않는다. 이미지는 커서 화면을 열 때만 읽는다
+    awardpic: {name: '상장·상패 이미지', kind: 'items', order: 10.7, base: 'view', host: 'award', own: true, lazy: true, title: 'title', fields: {
+      title: {label: '이미지 설명', type: 'text', order: 1, need: true}, kind: {label: '종류', type: 'select', order: 2, need: true, opts: ['상장', '상패', '트로피', '인증서', '시상식 사진']}, img: {label: '이미지', type: 'shot', order: 3, need: true},
+      src: {label: '출처', type: 'text', order: 4}, note: {label: '확인할 점', type: 'text', order: 5}, award: {label: '이어진 수상이력', type: 'text', order: 6, off: true}}},
     plan: {name: '기본 기획', kind: 'view', order: 11, base: 'view'},
     // 이름, 사진, 전화번호는 공개되는 이 파일에 적지 않고 Firebase의 항목으로만 둔다
     org: {name: '조직도', kind: 'items', order: 12, base: 'view', title: 'name', fields: {

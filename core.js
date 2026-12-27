@@ -39,7 +39,8 @@
   };
   P.teamName = function (id) { return (P.teams[id] && P.teams[id].name) || id || ''; };
   P.srcName = function (b) { var n = P.boards[b].name; return P.NAMES.indexOf(n) < 0 ? n : n + ' 게시판'; };
-  P.show = function (v, f) { return v == null || v === '' ? '' : f.type === 'team' ? P.teamName(v) : f.type === 'check' ? (v ? '예' : '아니요') : f.type === 'photo' ? '사진 있음' : f.type === 'number' ? Number(v).toLocaleString('ko-KR') : String(v); };
+  P.refName = function (f, v) { var o = (P.items[f.from] || {})[v] || (P.secret[f.from] || {})[v]; return o ? String(o.v[P.boards[f.from].title] || '') : ''; };
+  P.show = function (v, f) { return v == null || v === '' ? '' : f.type === 'team' ? P.teamName(v) : f.type === 'check' ? (v ? '예' : '아니요') : f.type === 'photo' ? '사진 있음' : f.type === 'shot' ? '이미지 있음' : f.type === 'ref' ? P.refName(f, v) : f.type === 'number' ? Number(v).toLocaleString('ko-KR') : String(v); };
   P.fieldsOf = function (def, all) { return P.sorted(def.fields).filter(function (k) { return all || !def.fields[k].off; }); };
   P.save = function (name, text, type) { var a = P.h('a', {href: URL.createObjectURL(new Blob([text], {type: type})), download: name}); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); };
 

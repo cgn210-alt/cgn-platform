@@ -49,13 +49,16 @@
       Object.keys(P.teams).forEach(function (t) { Object.assign(P.people, P.teams[t].members || {}); });
       P.live = P.sorted(P.boards).filter(function (b) { return !P.boards[b].off && P.can(b, 'view'); });
       var items = P.live.filter(function (b) { return P.boards[b].kind === 'items'; });
-      return Promise.all(P.live.map(function (b) { return P.BOARDS[b] && !P.BOARDS[b].lazy ? P.read('views/' + b) : null; }).concat(items.map(function (b) { return P.read('items/' + b); }), P.master ? items.map(function (b) { return P.read('private/' + b); }) : [])).then(function (all) {
+      return Promise.all(P.live.map(function (b) { return P.BOARDS[b] && !P.BOARDS[b].lazy ? P.read('views/' + b) : null; }).concat(items.map(function (b) { return late(b) ? null : P.read('items/' + b); }), P.master ? items.map(function (b) { return late(b) ? null : P.read('private/' + b); }) : [])).then(function (all) {
         if (mine !== session) return; var plan = '';
         P.live.forEach(function (b, i) { if (!all[i]) return; var o = JSON.parse(all[i]); if (b === 'plan') plan = o.html || ''; else Object.keys(o).forEach(function (k) { if (!P.RICH[k]) P.raw[k] = o[k]; }); });
         items.forEach(function (b, i) { P.items[b] = all[P.live.length + i] || {}; if (P.master) P.secret[b] = all[P.live.length + items.length + i] || {}; });
+        // 이미지가 든 게시판은 화면을 열거나 승인할 때 읽기 시작한다
+        var ears = {}; P.heard = function (b) { return ears[b] === 2; };
+        P.hear = function (b) { if (ears[b] || items.indexOf(b) < 0) return; ears[b] = 1; follow('items/' + b, P.items, b, function () { ears[b] = 2; }); if (P.master) follow('private/' + b, P.secret, b, function () {}); };
         show('app'); draw(plan, items);
         // 다른 사람이 고친 것과 승인한 것이 바로 보이도록 계속 듣는다
-        items.forEach(function (b) { follow('items/' + b, P.items, b); if (P.master) follow('private/' + b, P.secret, b); });
+        items.forEach(function (b) { if (!late(b)) P.hear(b); });
         log(P.key);
         P.listen('requests' + (P.master ? '' : '/' + P.key), P.board.requests);
         P.listen('teams', function (t) { P.teams = t || {}; if (P.master) { Object.keys(P.teams).forEach(function (k) { Object.assign(P.people, P.teams[k].members || {}); }); P.admin.draw(); whose(); } });
@@ -89,7 +92,9 @@
     box.replaceChildren.apply(box, [row('나', [P.key])].concat(P.sorted(P.teams).map(function (t) { return row(P.teams[t].name, names(P.teams[t].members || {})); }), row('팀 없음', names(P.people).filter(function (k) { return got.indexOf(k) < 0 && !P.sorted(P.teams).some(function (t) { return (P.teams[t].members || {})[k]; }); }))).filter(Boolean));
   }
   function docs(o) { return Object.keys(o || {}).map(function (k) { return Object.assign({}, o[k], {id: k}); }); }
-  function follow(path, into, b) { var was = JSON.stringify(into[b]); P.listen(path, function (v) { v = v || {}; var now = JSON.stringify(v); if (now === was) return; was = now; into[b] = v; P.changed(b); if (b === 'board') tasks(); }, function () {}); }
+  function late(b) { return !!(P.BOARDS[b] || {}).lazy; }
+  // first: 처음 읽었을 때 할 일. 내용이 비었어도 화면에 알린다
+  function follow(path, into, b, first) { var was = late(b) ? null : JSON.stringify(into[b]); P.listen(path, function (v) { if (first) first(); v = v || {}; var now = JSON.stringify(v); if (now === was) return; was = now; into[b] = v; P.changed(b); if (b === 'board') tasks(); }, function () {}); }
 
   // 업무일지의 '관련 과제'는 업무판에서 자기 팀의 끝나지 않은 과제를 고른다
   function tasks() {
@@ -113,7 +118,7 @@
       if (!views[b]) { if (P.BOARDS[b] && d.kind !== 'items' && !P.pages[b]) return; view(b, P.pages[b] ? P.pages[b].make() : [h('h2', null, d.name), P.board.panel(b, true)]); if (d.kind === 'items') P.extra.push(b); }
       tabs.push([b, d.name]);
     });
-    items.forEach(function (b) { var d = P.boards[b], v = views[d.host && P.live.indexOf(d.host) >= 0 ? d.host : b]; if (P.extra.indexOf(b) < 0 && v && P.can(b, 'propose')) { var p = P.board.panel(b, false), old = v.querySelectorAll(':scope > .g-panel'); if (old.length) old[old.length - 1].after(p); else v.prepend(p); } });
+    items.forEach(function (b) { var d = P.boards[b], v = views[d.host && P.live.indexOf(d.host) >= 0 ? d.host : b]; if (P.extra.indexOf(b) < 0 && v && !(P.BOARDS[b] || {}).own && P.can(b, 'propose')) { var p = P.board.panel(b, false), old = v.querySelectorAll(':scope > .g-panel'); if (old.length) old[old.length - 1].after(p); else v.prepend(p); } });
     tabs.push(['worklog', '업무일지']);
     if (P.team.any()) { view('team', h('div', {id: 'teambox'})); tabs.push(['team', '경영관리실 조직현황']); }
     if (P.master || items.some(function (b) { return P.can(b, 'propose') && !P.can(b, 'edit'); })) { view('req', h('div', {id: 'reqbox'})); tabs.push(['req', P.master ? '승인함' : '내 요청']); }
@@ -134,7 +139,7 @@
     var on = {team: P.team.draw, admin: P.admin.draw}; Object.keys(P.pages).forEach(function (k) { if (P.pages[k].open) on[k] = P.pages[k].open; }); document.querySelectorAll('.mp-tab').forEach(function (b) { if (on[b.dataset.go]) b.addEventListener('click', on[b.dataset.go]); if (P.master) b.addEventListener('click', function () { if (b.dataset.go !== 'worklog' && P.logOf) log(P.key); else if (b.dataset.go === 'worklog') whose(); }); });
     if (P.master) P.admin.draw(); var want = location.hash.slice(2), all = [].slice.call(document.querySelectorAll('.mp-tab')); (all.filter(function (x) { return x.dataset.go === want; })[0] || all[0]).click();
   }
-  var ICON = {tube: 'M3 5h18v14H3zM10 9l5 3-5 3z', church: 'M12 2v6M9.5 4.5h5M5 21v-8l7-5 7 5v8zM10 21v-5h4v5', org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
+  var ICON = {award: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 15v4M8 20h8', tube: 'M3 5h18v14H3zM10 9l5 3-5 3z', church: 'M12 2v6M9.5 4.5h5M5 21v-8l7-5 7 5v8zM10 21v-5h4v5', org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
   function svg(d) { var n = 'http://www.w3.org/2000/svg', s = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
 
   // 팀 이름과 새 팀을 전용 화면에 맞춘다
