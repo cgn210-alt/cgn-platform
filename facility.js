@@ -26,14 +26,14 @@
   }
 
   function page(id) {
-    var st = {q: '', kind: '', pic: false}, head = null, out = null, q = null, seg = null, PIC = id === 'place' ? 'placepic' : '';
+    var st = {kind: '', pic: false}, head = null, out = null, seg = null, PIC = id === 'place' ? 'placepic' : '';
     P.pages[id] = {make: make, refresh: refresh, open: function () { if (PIC) P.hear(PIC); }, show: detail};
     function rows() { return P.list(id).sort(function (a, b) { return (a.order || 999) - (b.order || 999) || String(b.from || '').localeCompare(String(a.from || '')) || String(a.title).localeCompare(String(b.title), 'ko'); }); }
     function kinds(l) { var o = (((P.boards[id].fields || {}).kind || {}).opts || []).slice(); l.forEach(function (r) { if (o.indexOf(r.kind || '') < 0) o.push(r.kind || ''); }); return o.filter(function (k) { return l.some(function (r) { return (r.kind || '') === k; }); }); }
 
     function make() {
-      head = h('div'); out = h('div'); seg = h('div'); q = h('input.w-in', {type: 'search', placeholder: '이름, 업체, 담당, 위치로 찾기', 'aria-label': P.boards[id].name + ' 찾기', oninput: function () { st.q = this.value; fill(); }}); refresh();
-      return [h('div.f-page', null, h('h2', null, P.boards[id].name), h('p.f-lead', null, LEAD[id]), head, seg, h('div.f-find', null, q), out), P.can(id, 'propose') ? P.board.panel(id, false) : ''];
+      head = h('div'); out = h('div'); seg = h('div'); refresh();
+      return [h('div.f-page', null, h('h2', null, P.boards[id].name), h('p.f-lead', null, LEAD[id]), head, seg, out), P.can(id, 'propose') ? P.board.panel(id, false) : ''];
     }
     function refresh() {
       if (!out) return; soon(); fill();
@@ -46,10 +46,9 @@
     }
     function fill() {
       if (PIC && P.can(PIC, 'view')) seg.replaceChildren(h('div.g-seg.f-seg', {role: 'group', 'aria-label': '보기 고르기'}, [[false, '목록'], [true, '현장 사진' + (P.heard(PIC) ? ' ' + pics().length : '')]].map(function (x) { return h('button.w-btn' + (st.pic === x[0] ? '.on' : ''), {type: 'button', 'aria-pressed': String(st.pic === x[0]), onclick: function () { st.pic = x[0]; fill(); }}, x[1]); })));
-      q.placeholder = st.pic ? '찍은 곳, 건물, 설명으로 찾기' : '이름, 업체, 담당, 위치로 찾기';
       if (st.pic) { out.replaceChildren(gallery()); return; }
-      var all = rows(), w = st.q.trim().toLowerCase(), ks = kinds(all); if (st.kind && ks.indexOf(st.kind) < 0) st.kind = '';
-      var l = all.filter(function (r) { return (!st.kind || r.kind === st.kind) && (!w || ['title', 'kind', 'state', 'place', 'use', 'hold', 'size', 'floors', 'vendor', 'owner', 'cycle', 'cost', 'note'].map(function (k) { return r[k] || ''; }).join(' ').toLowerCase().indexOf(w) >= 0); });
+      var all = rows(), ks = kinds(all); if (st.kind && ks.indexOf(st.kind) < 0) st.kind = '';
+      var l = all.filter(function (r) { return !st.kind || r.kind === st.kind; });
       var chip = function (k, t, n) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(st.kind === k), onclick: function () { st.kind = k; fill(); }}, t + ' ' + n); };
       out.replaceChildren(h('div', null, ks.length > 1 && h('div.g-count', {role: 'group', 'aria-label': '구분 고르기'}, chip('', '전체', all.length), ks.filter(Boolean).map(function (k) { return chip(k, k, all.filter(function (r) { return r.kind === k; }).length); })),
         l.length ? kinds(l).map(function (k) { var x = l.filter(function (r) { return (r.kind || '') === k; }); return h('section.f-group', null, h('h3', null, k || '구분 없음', h('span', null, x.length + '건')), h('ul.f-cards', null, x.map(card))); }) : h('p', null, all.length ? '찾는 항목이 없습니다.' : '아직 적은 항목이 없습니다.')));
@@ -103,12 +102,12 @@
     }
     function gallery() {
       if (!P.heard(PIC)) return h('p.g-small', null, '사진을 불러오는 중입니다.');
-      var w = st.q.trim().toLowerCase(), may = P.can(PIC, 'propose'), rs = rows(), all = pics(), l = all.filter(function (p) { var r = rs.filter(function (x) { return x.id === p.place; })[0] || {}; return !w || [p.title, p.note, p.date, day(p.date), r.title, r.place].join(' ').toLowerCase().indexOf(w) >= 0; });
+      var may = P.can(PIC, 'propose'), rs = rows(), l = pics();
       var lost = l.filter(function (p) { return !rs.some(function (r) { return r.id === p.place; }); });
-      // 찾는 말이 없으면 아직 사진이 없는 곳도 함께 보여 바로 넣을 수 있게 한다
-      var sec = rs.map(function (r) { var x = l.filter(function (p) { return p.place === r.id; }); return x.length || (!w && may) ? h('section.f-group', null, h('div.f-shead', null, h('h3', null, r.title, x.length > 0 && h('span', null, x.length + '장')), may && adder(r, '사진 넣기')), x.length ? h('div.f-wall', null, x.map(function (p) { return thumb(p); })) : h('p.g-small', null, '아직 넣은 사진이 없습니다.')) : null; }).filter(Boolean);
+      // 아직 사진이 없는 곳도 함께 보여 바로 넣을 수 있게 한다
+      var sec = rs.map(function (r) { var x = l.filter(function (p) { return p.place === r.id; }); return x.length || may ? h('section.f-group', null, h('div.f-shead', null, h('h3', null, r.title, x.length > 0 && h('span', null, x.length + '장')), may && adder(r, '사진 넣기')), x.length ? h('div.f-wall', null, x.map(function (p) { return thumb(p); })) : h('p.g-small', null, '아직 넣은 사진이 없습니다.')) : null; }).filter(Boolean);
       if (lost.length) sec.push(h('section.f-group', null, h('h3', null, '없어진 항목의 사진'), h('div.f-wall', null, lost.map(function (p) { return thumb(p); }))));
-      return h('div', null, sec.length ? sec : h('p', null, all.length ? '찾는 사진이 없습니다.' : '아직 넣은 사진이 없습니다.'));
+      return h('div', null, sec.length ? sec : h('p', null, '아직 넣은 사진이 없습니다.'));
     }
     // back: 닫을 때 돌아갈 항목
     function zoom(k, back) {

@@ -4,7 +4,7 @@
 
   /* 목록 */
   B.panel = function (id, open) {
-    var def = P.boards[id], box = h('div.g-panel'), st = {q: '', pick: {}, box: box, open: open, more: false};
+    var def = P.boards[id], box = h('div.g-panel'), st = {pick: {}, box: box, open: open, more: false};
     panels[id] = st; draw(id); return box;
   };
   B.refresh = function (id) { if (panels[id]) fill(id); if (B.last) B.requests(B.last); };
@@ -15,16 +15,13 @@
       st.open ? null : h('button.w-btn', {type: 'button', 'aria-expanded': String(!!st.show), onclick: function () { st.show = !st.show; draw(id); }}, st.show ? def.name + ' 목록 닫기' : def.name + ' 고치기'),
       !P.can(id, 'edit') && P.can(id, 'propose') && h('span.g-small', null, '추가하거나 고치면 마스터가 승인한 뒤 반영됩니다.'));
     st.body = null; if (!st.open && !st.show) { st.box.replaceChildren(head); return; }
-    var search = h('input.w-in', {type: 'search', value: st.q, placeholder: '목록에서 찾기', 'aria-label': def.name + ' 목록에서 찾기', oninput: function () { st.q = this.value; fill(id); }});
-    st.body = h('div'); st.box.replaceChildren(head, h('div.g-body', null, search, st.body)); fill(id);
+    st.body = h('div'); st.box.replaceChildren(head, h('div.g-body', null, st.body)); fill(id);
   }
-  // 찾기 칸은 다시 그리지 않아야 한글이 끊기지 않는다
   function fill(id) {
     var st = panels[id]; if (!st.body) return;
     var def = P.boards[id], F = def.fields || {}, keys = P.fieldsOf(def), rows = P.list(id), picks = keys.filter(function (k) { return F[k].type === 'select' || F[k].type === 'team'; });
     var found = rows.filter(function (r) {
-      return picks.every(function (k) { return !st.pick[k] || r[k] === st.pick[k]; }) &&
-        (!st.q || keys.some(function (k) { return P.show(r[k], F[k]).toLowerCase().indexOf(st.q.toLowerCase()) >= 0; }));
+      return picks.every(function (k) { return !st.pick[k] || r[k] === st.pick[k]; });
     });
     // 고르는 칸마다 건수를 세어 보여 준다. 칸을 늘리면 세는 것도 함께 늘어난다
     var counts = picks.map(function (k) {
@@ -195,15 +192,21 @@
     P.done(P.write(m), '승인해 게시판에 반영했습니다.' + more);
   }
 
-  // 새 게시판의 항목도 통합 검색에 나오게 한다
+  // 통합 검색에 넣을 게시판. 수상기관처럼 다른 게시판 안에서만 보이는 것도 함께 넣는다
+  P.finds = function () { return P.extra.concat(P.live.filter(function (b) { var d = P.BOARDS[b] || {}; return d.own && !d.lazy && P.extra.indexOf(d.host) >= 0; })); };
   P.extraRows = function () {
-    return P.extra.flatMap(function (id) {
-      var def = P.boards[id], F = def.fields, ks = P.fieldsOf(def), of = function (t) { return ks.filter(function (k) { return F[k].type === t; }); };
+    return P.finds().flatMap(function (id) {
+      var def = P.boards[id], F = def.fields, ks = P.fieldsOf(def), of = function (t) { return ks.filter(function (k) { return F[k].type === t; }); }, team = of('team'), tel = id === 'phone' ? ['ext', 'direct', 'mobile'].filter(function (k) { return ks.indexOf(k) >= 0; }) : [];
       return P.list(id).map(function (r) {
-        return {key: 'x/' + id + '/' + r.id, src: P.srcName(id), board: id, ref: r.id, year: '', dept: of('team').map(function (k) { return P.teamName(r[k]); })[0] || '', title: String(r[def.title] || ''),
-          meta: [def.name].concat(ks.filter(function (k) { return k !== def.title && ['long', 'link', 'photo', 'shot', 'check'].indexOf(F[k].type) < 0 && r[k]; }).map(function (k) { return P.show(r[k], F[k]); })).join(' · '),
+        // free: 팀 칸이 없는 게시판은 부서 이름을 찾는 말로 그대로 견준다
+        return {key: 'x/' + id + '/' + r.id, src: P.srcName(id), board: id, view: P.extra.indexOf(id) < 0 ? def.host : id, free: !team.length, ref: r.id, year: '', dept: team.map(function (k) { return P.teamName(r[k]); })[0] || '', title: String(r[def.title] || ''),
+          meta: [def.name].concat(ks.filter(function (k) { return k !== def.title && k !== 'order' && tel.indexOf(k) < 0 && ['long', 'link', 'photo', 'shot', 'check'].indexOf(F[k].type) < 0 && r[k]; }).map(function (k) { return P.show(r[k], F[k]); })).join(' · '),
+          tel: tel.map(function (k) { return String(r[k] || '').replace(/-/g, ''); }).filter(Boolean), calls: tel.flatMap(function (k) { return r[k] ? String(r[k]).split(', ').map(function (v) { return [F[k].label, v]; }) : []; }),
           body: of('long').flatMap(function (k) { return String(r[k] || '').split('\n').filter(Boolean); }), days: of('date').filter(function (k) { return r[k]; }).map(function (k) { return [r[k], r[k]]; }), months: []};
       });
-    });
+    }).concat(P.live.indexOf('church') >= 0 ? P.pages.church.rows() : []);
   };
+  // 온누리교회 조직도는 커서 처음 검색할 때 읽는다
+  P.wake = function () { if (P.live.indexOf('church') >= 0) P.pages.church.open(); };
+  P.waking = function () { return P.live.indexOf('church') >= 0 ? P.pages.church.waiting() : ''; };
 })(window.P);

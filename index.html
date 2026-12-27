@@ -383,7 +383,7 @@ button.mp-cat{display:grid;gap:1px;align-content:start;text-align:left;font:inhe
 @media (max-width:430px){.mp-tabs{grid-template-columns:repeat(min(var(--tabs,9),3),minmax(0,1fr))}}
 .mp .mp-foot:empty{display:none}
 </style>
-<link rel="stylesheet" href="cgn.css?v=36">
+<link rel="stylesheet" href="cgn.css?v=37">
 <link rel="icon" type="image/png" href="icon.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -408,7 +408,7 @@ button.mp-cat{display:grid;gap:1px;align-content:start;text-align:left;font:inhe
 <div id="fail" class="gate hide"><h1>자료를 불러오지 못했습니다</h1><p id="why"></p><button type="button" class="w-btn" onclick="location.reload()">다시 시도</button></div>
 <div id="busy" class="gate"><p style="margin:0">불러오는 중입니다.</p></div>
 <div id="app" class="hide">
-  <header class="top"><div class="bar"><div class="brand"><img src="cgn-logo.png" alt="CGN" width="360" height="128"><h1>경영관리 플랫폼</h1></div><span class="grow"></span><span id="me"></span><button type="button" class="w-btn out">로그아웃</button></div>
+  <header class="top"><div class="bar"><div class="brand"><img src="cgn-logo.png" alt="CGN" width="360" height="128"><h1>경영관리 플랫폼</h1></div><form id="find" role="search"><button type="submit" class="q-go" aria-label="검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button><input type="search" id="q" aria-label="플랫폼 전체에서 찾기" placeholder="이름, 번호, 업무, 날짜로 찾기" autocomplete="off" enterkeyhint="search" maxlength="80"><button type="button" class="q-close">닫기</button></form><span class="grow"></span><span id="me"></span><button type="button" class="w-btn out">로그아웃</button></div>
   <div id="peek" class="hide" role="status"><span><b id="peekname"></b> 님에게 보이는 화면입니다. 여기에서 누른 저장은 반영되지 않습니다.</span><button type="button" class="w-btn" id="peekend">미리 보기 끝내기</button></div></header>
   <div class="wrap">
   <p id="asof" class="g-small asof"></p>
@@ -425,11 +425,7 @@ button.mp-cat{display:grid;gap:1px;align-content:start;text-align:left;font:inhe
     <h1>경영관리 플랫폼</h1>
     <p class="mp-sub" id="next-line">가장 가까운 기한은 <b data-draw="next-title" data-source="todo">—</b>, <span data-draw="next-date" data-source="todo">—</span>입니다.</p>
   </header>
-  <form class="mp-find" role="search">
-    <input type="search" class="mp-q" aria-label="플랫폼 전체에서 찾기" placeholder="단어, 숫자, 날짜, 담당자, 부서로 찾기" autocomplete="off" maxlength="80">
-    <button type="submit" class="mp-btn mp-main">검색</button>
-    <button type="button" class="mp-btn mp-back" hidden>검색 결과로 돌아가기</button>
-  </form>
+  <button type="button" class="mp-btn mp-back" hidden>검색 결과로 돌아가기</button>
   <div class="mp-tabs" role="tablist" aria-label="화면">
     <button type="button" class="mp-tab" role="tab" id="tab-board" data-go="board" aria-selected="true" aria-controls="board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4.5v14H4zM9.8 5h4.5v9H9.8zM15.5 5H20v11h-4.5z"/></svg><span>업무판</span></button>
     <button type="button" class="mp-tab" role="tab" id="tab-worklog" data-go="worklog" aria-selected="false" aria-controls="worklog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span>업무일지</span></button>
@@ -813,7 +809,6 @@ button.mp-cat{display:grid;gap:1px;align-content:start;text-align:left;font:inhe
     </div>
     <div class="mp-tools" id="story-tools">
       <div class="mp-seg" role="group" aria-label="발자취 범위"><button type="button" class="mp-btn" data-key="1" aria-pressed="true">주요 발자취</button><button type="button" class="mp-btn" data-key="" aria-pressed="false">모든 발자취</button></div>
-      <input type="search" class="st-find" aria-label="스토리보드에서 찾기" placeholder="발자취, 작품, 출처 찾기">
       <select class="dash-select st-pick" data-pickst="cat" aria-label="분류로 거르기"><option value="">모든 분류</option><option>개국·지사</option><option>방송·플랫폼</option><option>콘텐츠</option><option>수상</option><option>협약·협력</option><option>후원·캠페인</option><option>행사·교육</option><option>조직·인사</option></select>
       <select class="dash-select st-pick" data-pickst="area" aria-label="지역으로 거르기"><option value="">모든 지역</option><option>본사</option><option>미주</option><option>일본</option><option>중문</option><option>태국</option><option>인도네시아</option><option>말레이시아</option><option>아랍</option><option>홍콩</option><option>프랑스</option><option>해외</option></select>
       <select class="dash-select st-pick" data-pickst="state" aria-label="확인 상태로 거르기"><option value="">모든 확인 상태</option><option>공식 확인</option><option>내부 자료</option><option>외부 자료</option><option>날짜 차이</option></select>
@@ -1524,6 +1519,9 @@ dash.draw('b-posts', (el) => {
 
 // 통합 검색
 const SOURCES = ['업무 카드', '업무일지', '일정', '업무분장', '예산', '연간 과제', '주간회의 보고서', '월별 요약', '로드맵', '스토리보드', '기본 기획', ...window.XSRC];
+const HOMES = {board: ['업무 카드'], duty: ['업무분장'], calendar: ['일정'], road: ['로드맵'], meeting: ['주간회의 보고서'], year: ['연간 과제', '월별 요약'], budget: ['예산'], worklog: ['업무일지'], story: ['스토리보드'], plan: ['기본 기획']};
+// 검색 창은 화면 맨 위(틀.html)에 하나만 있다. 휴대폰에서는 돋보기를 누르면 펼쳐진다
+const qForm = document.getElementById('find'), qBox = document.getElementById('q');
 let view = 'board';
 let query = '', searching = false, sourcePick = '';
 dash.calc('finder', {inputs: ['judged', 'duties', 'roaditems', 'reports', 'issues', 'tracks', 'monthly', 'budgetitems', 'budgetposts', 'workitems', 'histitems'], title: '검색 자료', description: '화면마다 흩어진 자료를 검색할 수 있게 한 줄씩 모읍니다. 구글 캘린더 일정은 따로 더합니다.',
@@ -1569,7 +1567,7 @@ function mentions(text, year) {
 }
 function readQuery(q) {
   const terms = [], now = d3.timeDay(new Date()), Y = now.getFullYear(), near = [Y - 1, Y, Y + 1];
-  let rest = q;
+  let rest = q.replace(/(^|\s)([가-힣])\s+([가-힣])(?=\s|$)/g, '$1$2$3'); // '박 현'처럼 띄어 적은 두 글자 이름을 붙인다
   const take = (re, fn) => { rest = rest.replace(re, (...a) => { const t = fn(...a); if (!t) return a[0]; terms.push({raw: a[0].trim(), ...t}); return ' '; }); };
   const date = (ys, m, d) => +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 && {ranges: ys.map((y) => [`${y}-${two(+m)}-${two(+d)}`, `${y}-${two(+m)}-${two(+d)}`]), marks: [`(?<!\\d)0?${+m}/0?${+d}(?!\\d)`, `(?<!\\d)${+m}월\\s*${+d}일`]};
   const month = (ys, m) => +m >= 1 && +m <= 12 && {wide: true, ranges: ys.map((y) => [`${y}-${two(+m)}-01`, `${y}-${two(+m)}-31`]), marks: [`(?<!\\d)${+m}월`, `(?<![\\d/])0?${+m}/\\d{1,2}(?!\\d)`]};
@@ -1604,7 +1602,9 @@ function meets(r, terms, known) {
     // 부서나 담당자 이름을 그대로 넣으면 그 부서, 그 사람의 자료와 제목에 이름이 나온 자료만 찾는다
     const who = known.who.has(t.same), dept = known.dept.get(t.same);
     if ((who && r.who?.some((n) => squash(n) === t.same)) || (dept && squash(r.dept || '') === dept) || t.re.test(r.title)) continue;
-    if (dept) return 0;
+    // 휴대전화나 직통 번호는 줄표 없이 일부만 적어도 찾는다
+    if (r.tel && /^\d[\d-]{2,}$/.test(t.raw) && r.tel.some((n) => n.includes(t.raw.replace(/-/g, '')))) continue;
+    if (dept && !r.free) return 0;
     words.push(t);
   }
   if (!words.length) return best;
@@ -1626,7 +1626,9 @@ function searchRows() {
 }
 function find(rows, terms) {
   const known = {who: new Set(rows.flatMap((r) => r.who || []).map(squash)), dept: new Map(rows.map((r) => squash(r.dept || '')).filter(Boolean).flatMap((d) => { const stem = d.replace(/(팀|실)$/, ''); return stem.length > 3 ? [[d, d], [stem, d]] : [[d, d]]; }))};
-  return terms.length ? rows.map((r) => ({r, low: meets(r, terms, known)})).filter((x) => x.low).sort((a, b) => b.low - a.low) : [];
+  // 이름과 번호 자료는 찾는 말이 꼭 맞는 것을 앞에 둔다
+  const whole = (r) => { if (!r.free) return 0; const w = [r.title, ...r.body].join(' ').split(/[\s,/()[\]:.·]+/).map(squash); return terms.every((t) => w.includes(t.same)) ? 2 : 0; };
+  return terms.length ? rows.map((r) => ({r, low: meets(r, terms, known)})).filter((x) => x.low).map((x) => ({...x, low: x.low + whole(x.r)})).sort((a, b) => b.low - a.low) : [];
 }
 function lit(el, text, re) {
   let at = 0;
@@ -1646,7 +1648,9 @@ function resultRow({r}, re) {
   b.append(title, lit(node('span', 'mp-small'), r.meta, re));
   const found = one ? r.body.filter((t) => one.test(t)).slice(0, 2) : [];
   (found.length ? found : r.body.slice(0, 1)).forEach((t) => b.append(lit(node('span', 'mp-resbody'), snippet(t, one), re)));
-  li.append(b); return li;
+  li.append(b);
+  if (r.calls?.length) { const p = node('p', 'mp-calls'); r.calls.forEach(([n, v]) => { const s = node('span', '', n + ' '), a = n === '내선' ? node('b', '', v) : node('a', '', v); if (n !== '내선') a.href = 'tel:' + v.replace(/~.*/, '').replace(/[^\d+]/g, ''); s.append(a); p.append(s); }); li.append(p); }
+  return li;
 }
 dash.draw('results', (el) => {
   if (!searching || !query) { el.replaceChildren(); return; }
@@ -1655,17 +1659,20 @@ dash.draw('results', (el) => {
   if (sourcePick && !count(sourcePick)) sourcePick = '';
   const words = terms.flatMap((t) => t.marks || [pattern(t.raw)]), re = words.length ? new RegExp(words.join('|'), 'gi') : null;
   const head = node('div', 'mp-headrow'), h = node('h2', '', hits.length ? `‘${query}’ 검색 결과 ${hits.length}건` : `‘${query}’에 맞는 자료가 없습니다`), close = node('button', 'mp-btn', '검색 닫기');
-  h.setAttribute('role', 'status'); close.type = 'button'; close.onclick = () => { all('.mp-q').forEach((i) => { i.value = ''; }); query = ''; showSearch(false); };
+  h.setAttribute('role', 'status'); close.type = 'button'; close.onclick = () => { qBox.value = ''; query = ''; qForm.classList.remove('open'); showSearch(false); };
   head.append(h, close);
   const notes = [];
   if (!hits.length) notes.push(terms.some((t) => t.weak) ? '한글은 두 글자부터 찾습니다.' : terms.length > 1 ? '모든 단어가 함께 들어간 자료만 찾습니다. 단어를 줄여 보세요.' : '단어를 짧게 줄이거나, ‘12월 24일’처럼 날짜로 찾아보세요.');
   notes.push(a.status === 'ok' ? '일정은 자료를 옮긴 때의 구글 캘린더에서 찾습니다.' : a.status === 'loading' ? '구글 캘린더 일정을 불러오는 중입니다.' : '구글 캘린더에 연결되지 않아 캘린더 일정은 빠져 있습니다.');
+  if (P.waking()) notes.push(P.waking());
+  // 보고 있던 게시판의 결과를 맨 위에 놓는다
+  const mine = window.XVIEW[view] || HOMES[view] || [], order = [...SOURCES.filter((s) => mine.includes(s)), ...SOURCES.filter((s) => !mine.includes(s))];
   const out = [head, ...notes.map((t) => node('p', 'mp-small', t))];
   if (hits.length) {
     const seg = node('div', 'mp-seg mp-segres'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '자료 종류 고르기');
-    seg.append(...['', ...SOURCES.filter(count)].map((s) => { const b = node('button', 'mp-btn', s ? `${s} ${count(s)}` : `전체 ${hits.length}`); b.type = 'button'; b.setAttribute('aria-pressed', String(s === sourcePick)); b.onclick = () => { sourcePick = s; dash.draw('results'); }; return b; }));
+    seg.append(...['', ...order.filter(count)].map((s) => { const b = node('button', 'mp-btn', s ? `${s} ${count(s)}` : `전체 ${hits.length}`); b.type = 'button'; b.setAttribute('aria-pressed', String(s === sourcePick)); b.onclick = () => { sourcePick = s; dash.draw('results'); }; return b; }));
     out.push(seg);
-    SOURCES.filter((s) => count(s) && (!sourcePick || s === sourcePick)).forEach((s) => {
+    order.filter((s) => count(s) && (!sourcePick || s === sourcePick)).forEach((s) => {
       const list = hits.filter((x) => x.r.src === s), shown = sourcePick ? list : list.slice(0, 5), box = node('section', 'mp-panel mp-resbox'), ul = node('ul', 'mp-reslist');
       ul.append(...shown.map((x) => resultRow(x, re))); box.append(node('h2', '', `${s} ${list.length}건`), ul);
       if (shown.length < list.length) { const more = node('button', 'mp-link', `${list.length}건 모두 보기`); more.type = 'button'; more.onclick = () => { sourcePick = s; dash.draw('results'); all('#search').forEach((e) => e.scrollIntoView({block: 'start'})); }; box.append(more); }
@@ -1679,6 +1686,7 @@ function showSearch(on) {
   all('#search').forEach((s) => { s.hidden = !searching; });
   all('.mp-back').forEach((b) => { b.hidden = searching || !query; });
   if (searching) {
+    P.wake(); if (!was) window.scrollTo(0, 0);
     all('.mp-view').forEach((v) => { v.hidden = true; });
     all('.mp-tab').forEach((t) => t.setAttribute('aria-selected', 'false'));
     if (!was) { const now = d3.timeDay(new Date()); dash.setParams({calStart: iso(d3.timeMonth.offset(now, -6)), calEnd: iso(d3.timeMonth.offset(now, 12))}); }
@@ -1688,8 +1696,8 @@ function showSearch(on) {
 const press = (sel) => all(sel).forEach((b) => b.click());
 function jump(r) {
   const at = (source, field, key, by = 'key') => `[data-source="${source}"][data-field="${field}"][data-where="${by}=${encodeURIComponent(key)}"]`;
-  let id = 'board', target = '';
-  if (r.board) { id = r.board; target = '#none'; P.pages[r.board] && P.pages[r.board].show ? P.pages[r.board].show(r.ref) : P.board.open(r.board, r.ref); }
+  let id = 'board', target = ''; qForm.classList.remove('open'); qBox.blur();
+  if (r.board) { id = r.view; target = '#none'; P.pages[r.board] && P.pages[r.board].show ? P.pages[r.board].show(r.ref) : P.board.open(r.board, r.ref); }
   if (r.src === '업무 카드') { press('[data-pick=""]'); stateFilter = ''; all('.mp-state').forEach((s) => { s.value = ''; }); dash.draw('list'); target = '#board .mp-card ' + at('cards', 'title', r.ref, 'id'); }
   if (r.src === '업무분장') { id = 'duty'; target = '#duty ' + at('duties', 'area', r.ref, 'id'); }
   if (r.src === '일정') { id = 'calendar'; calStart = d3.timeMonday(d3.timeParse('%Y-%m-%d')(r.ref)); target = `#agenda [data-day="${r.ref}"]`; }
@@ -2040,10 +2048,11 @@ all('.st-order').forEach((b) => b.addEventListener('click', () => { stNewest = !
 all('.st-reset').forEach((b) => b.addEventListener('click', () => stGo({...stClear})));
 
 let typing = 0;
-all('.mp-find').forEach((f) => f.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(typing); run(); }));
-all('.mp-q').forEach((i) => i.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(run, 200); }));
+qForm.addEventListener('submit', (e) => { e.preventDefault(); if (!qBox.offsetParent) { qForm.classList.add('open'); qBox.focus(); if (query) showSearch(true); return; } clearTimeout(typing); run(); });
+qBox.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(run, 200); });
+qForm.querySelector('.q-close').addEventListener('click', () => { clearTimeout(typing); qBox.value = ''; qForm.classList.remove('open'); run(); });
 all('.mp-back').forEach((b) => b.addEventListener('click', () => showSearch(true)));
-function run() { const i = all('.mp-q')[0], q = i ? i.value.trim() : ''; if (q !== query) sourcePick = ''; query = q; showSearch(!!q); }
+function run() { const q = qBox.value.trim(); if (q !== query) sourcePick = ''; query = q; showSearch(!!q); }
 
 function go(id, link) {
   view = id;
@@ -2063,17 +2072,17 @@ window.addEventListener('afterprint', () => !searching && go(view, false));
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="schema.js?v=13"></script>
-<script src="core.js?v=7"></script>
-<script src="board.js?v=9"></script>
+<script src="core.js?v=8"></script>
+<script src="board.js?v=10"></script>
 <script src="org.js?v=3"></script>
-<script src="phone.js?v=1"></script>
-<script src="church.js?v=1"></script>
-<script src="awards.js?v=1"></script>
-<script src="facility.js?v=4"></script>
+<script src="phone.js?v=2"></script>
+<script src="church.js?v=2"></script>
+<script src="awards.js?v=2"></script>
+<script src="facility.js?v=5"></script>
 <script src="weekly.js?v=1"></script>
 <script src="tube.js?v=25"></script>
 <script src="team.js?v=6"></script>
 <script src="admin.js?v=12"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
