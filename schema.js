@@ -107,7 +107,7 @@ window.P = {
 (function (B) {
   var add = function (id, name, order, kinds) {
     var f = {title: {label: '이름', type: 'text', need: true}, kind: {label: '구분', type: 'select', need: true, opts: kinds}, state: {label: '상태', type: 'select', need: true, opts: ['사용 중', '진행', '예정', '확인 필요', '보류', '완료', '종료']},
-      place: {label: '위치', type: 'text'}, use: {label: '쓰임·내용', type: 'long'}, hold: {label: '소유·계약 형태', type: 'text'}, size: {label: '규모(면적, 대수)', type: 'text'}, floors: {label: '층별(한 줄에 층 | 면적 | 쓰임)', type: 'long'},
+      place: {label: '위치', type: 'text'}, use: {label: '용도·내용', type: 'long'}, hold: {label: '소유·계약 형태', type: 'text'}, size: {label: '규모(면적, 대수)', type: 'text'}, floors: {label: '층별(한 줄에 층 | 면적 | 용도)', type: 'long'},
       from: {label: '시작일(공사는 공사한 날)', type: 'date'}, end: {label: '만료일', type: 'date'}, cycle: {label: '점검·납부 주기', type: 'text'}, vendor: {label: '업체·상대', type: 'text'}, cost: {label: '비용', type: 'text'}, owner: {label: '담당', type: 'text'},
       note: {label: '확인할 점', type: 'long'}, src: {label: '출처', type: 'text'}, asof: {label: '자료 기준일', type: 'date'}, order: {label: '순서', type: 'number'}};
     if (id !== 'place') { delete f.hold; delete f.floors; }
@@ -119,5 +119,12 @@ window.P = {
     title: {label: '찍은 곳(예: 1층 비전홀)', type: 'text', order: 1, need: true}, place: {label: '건물·공간', type: 'ref', from: 'place', order: 2, need: true}, date: {label: '찍은 날', type: 'date', order: 3, need: true},
     note: {label: '설명', type: 'long', order: 4}, img: {label: '사진', type: 'shot', order: 5, need: true, max: 260000}}};
   add('facility', '시설 점검·계약', 10.82, ['소방·전기·안전보건', '보안·출입', '위생·환경', '전산·통신 설비', '공과금', '공사·수선']);
+  // 용역 인원. 개인정보라 권한을 따로 주고, 바뀐 기록과 처리한 요청에는 이름만 남긴다(brief)
+  B.crew = {name: '용역 인원', kind: 'items', order: 10.835, base: 'none', host: 'asset', own: true, brief: ['name', 'asset'], title: 'name', fields: {
+    name: {label: '이름', type: 'text', order: 1, need: true}, asset: {label: '용역', type: 'ref', from: 'asset', order: 2, need: true}, job: {label: '맡은 일', type: 'select', order: 3, need: true, opts: ['안내', '미화']},
+    state: {label: '상태', type: 'select', order: 4, need: true, opts: ['근무 중', '그만둠']}, photo: {label: '증명사진', type: 'photo', order: 5}, born: {label: '생년(예: 1965)', type: 'text', order: 6, like: '^(19|20)\\d\\d$'},
+    joined: {label: '입사년월(예: 2024.03)', type: 'text', order: 7, like: '^20\\d\\d\\.(0?[1-9]|1[0-2])$'}, turn: {label: '근무교대일(예: 격일, 매주 월요일)', type: 'text', order: 8}, hours: {label: '근무 시간(예: 07:00~15:00)', type: 'text', order: 9}, note: {label: '메모', type: 'long', order: 10}}};
   add('asset', '차량·렌탈·기타', 10.83, ['법인차', '렌터카', '렌탈 기기', '보험', '용역']);
 })(window.P.BOARDS);
+// 이미 만들어진 게시판의 칸 이름 가운데 새 이름으로 바꿀 것. 관리 화면에서 직접 바꾼 이름은 그대로 둔다
+window.P.OLDLABEL = ['쓰임·내용', '층별(한 줄에 층 | 면적 | 쓰임)'];

@@ -97,6 +97,10 @@
     Object.keys(F).forEach(function (k) { if (F[k].type !== 'shot') return; var a = old && old[k], b = now && now[k]; if (a && a === b) { old[k] = now[k] = '그대로'; return; } if (b && !keep) now[k] = '새 이미지'; if (a && keep) old[k] = '앞 이미지'; });
     return {old: old, now: now};
   }
+  // 개인정보 게시판은 기록에 정해 둔 칸만 남긴다
+  function brief(id, v) { var l = (P.BOARDS[id] || {}).brief; if (!l || !v) return v; var o = {}; l.forEach(function (k) { if (v[k]) o[k] = v[k]; }); return o; }
+  // 처리한 요청에서도 그 밖의 칸을 지운다
+  function tidy(r) { var o = {}; ['now', 'old'].forEach(function (k) { if (r[k] && (P.BOARDS[r.board] || {}).brief) o[k] = brief(r.board, r[k]); }); return o; }
   function valueOf(f, e) { return f.type === 'check' ? e.checked : f.type === 'number' ? (e.value === '' ? '' : Number(e.value)) : e.value.trim(); }
   // 앱의 모든 창. o: sub 작은 설명, wide 넓은 창, id 같은 창을 다시 그릴 때의 이름, off 닫을 때 할 일
   function modal(title, body, o) {
@@ -144,7 +148,7 @@
   // 저장하는 단 하나의 길. 항목, 바뀐 기록, 지운 표시를 한 번에 쓴다
   B.apply = function (id, item, old, now, own, hide, by, ok) {
     var at = Date.now(), m = {}, log = {item: item, op: !now ? 'del' : old ? 'set' : 'add', at: at, by: by};
-    var s = slim(id, old, now); if (ok) log.ok = ok; if (old) log.old = s.old; if (now) log.now = s.now;
+    var s = slim(id, brief(id, old), brief(id, now)); if (ok) log.ok = ok; if (old) log.old = s.old; if (now) log.now = s.now;
     if (now) { m[(hide ? 'private/' : 'items/') + id + '/' + item] = {v: now, at: at, by: by}; if (old && own !== hide) m[(own ? 'private/' : 'items/') + id + '/' + item] = null; }
     else { m[(own ? 'private/' : 'items/') + id + '/' + item] = null; m['gone/' + id + '/' + item] = at; }
     m['log/' + id + '/' + P.newId()] = log; return m;
@@ -177,7 +181,7 @@
       h('p.g-small', null, who(r.by) + ' · ' + P.stamp(r.at) + (r.doneAt ? ' · 처리 ' + P.stamp(r.doneAt) : '')), diff(def, r.old, r.now), r.reason && h('p', null, '돌려보낸 까닭: ' + r.reason),
       note && h('p.g-small', null, note),
       stale && h('p.g-err', null, cur ? '요청한 뒤에 이 항목이 바뀌었습니다. 승인하면 지금 내용이 요청한 내용으로 바뀝니다.' : '요청한 뒤에 이 항목이 없어졌습니다. 돌려보내 주세요.'),
-      wait && h('div.g-tools', null, P.master ? [h('button.w-btn.on', {type: 'button', disabled: !!(stale && !cur), onclick: function () { this.disabled = true; approve(r); }}, '승인'), h('button.w-btn', {type: 'button', onclick: function () { var t = prompt('돌려보내는 까닭을 적어 주세요.', ''); if (t !== null) P.done(P.ref('requests/' + r.key + '/' + r.id).update({status: 'no', reason: t.trim().slice(0, 300), doneAt: Date.now()}), '돌려보냈습니다.'); }}, '돌려보내기')]
+      wait && h('div.g-tools', null, P.master ? [h('button.w-btn.on', {type: 'button', disabled: !!(stale && !cur), onclick: function () { this.disabled = true; approve(r); }}, '승인'), h('button.w-btn', {type: 'button', onclick: function () { var t = prompt('돌려보내는 까닭을 적어 주세요.', ''); if (t !== null) P.done(P.ref('requests/' + r.key + '/' + r.id).update(Object.assign({status: 'no', reason: t.trim().slice(0, 300), doneAt: Date.now()}, tidy(r))), '돌려보냈습니다.'); }}, '돌려보내기')]
         : h('button.w-btn', {type: 'button', onclick: function () { P.done(P.ref('requests/' + r.key + '/' + r.id).remove(), '요청을 거두었습니다.'); }}, '요청 거두기')));
   }
   function approve(r) {
@@ -185,6 +189,7 @@
     // 요청 뒤에 생긴 칸이나 다른 사람이 고친 칸은 지키고, 요청에서 바꾼 칸만 반영한다
     var now = null; if (r.now) { now = Object.assign({}, cur ? cur.v : r.now); Object.keys(r.now).forEach(function (k) { if (!r.old || r.now[k] !== r.old[k]) now[k] = r.now[k]; }); }
     var m = B.apply(r.board, r.item, cur && cur.v, now, false, false, r.by, P.mail), at = 'requests/' + r.key + '/' + r.id; m[at + '/status'] = 'ok'; m[at + '/doneAt'] = Date.now();
+    var td = tidy(r); Object.keys(td).forEach(function (k) { m[at + '/' + k] = td[k]; });
     Object.keys(now || {}).forEach(function (k) { if (((P.boards[r.board].fields || {})[k] || {}).type === 'shot') m[at + '/now/' + k] = '새 이미지'; });
     var more = r.board === 'org' ? P.admin.fromOrg(m, r.item, cur && cur.v, now) : '';
     P.done(P.write(m), '승인해 게시판에 반영했습니다.' + more);

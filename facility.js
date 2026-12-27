@@ -11,10 +11,10 @@
   function span(r) { return r.from || r.end ? (r.from === r.end || !r.end ? day(r.from) : day(r.from) + ' ~ ' + day(r.end)) : ''; }
   function dday(r) { var n = left(r); return n === null || n > NEAR ? null : h('em.f-due' + (n < 0 ? '.is-over' : ''), null, n < 0 ? '만료일 지남' : n === 0 ? '오늘 만료' : n + '일 남음'); }
   function badge(r) { return r.state && r.state !== '사용 중' ? h('em.f-state' + (WARN.indexOf(r.state) >= 0 ? '.is-warn' : ''), null, r.state) : null; }
-  // 층별 칸은 한 줄에 '층 | 면적 | 쓰임'으로 적는다
+  // 층별 칸은 한 줄에 '층 | 면적 | 용도'으로 적는다
   function floors(r) {
     var l = String(r.floors || '').split('\n').filter(function (x) { return x.trim(); }).map(function (x) { return x.split('|').map(function (c) { return c.trim(); }); }); if (!l.length) return null;
-    return h('table.f-floors', null, h('caption', null, '층별 면적과 쓰임'), h('thead', null, h('tr', null, ['층', '면적', '쓰임'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.map(function (c) { return h('tr', null, h('th', {scope: 'row'}, c[0]), h('td.f-num', null, c[1] || ''), h('td', null, c.slice(2).join(' | '))); })));
+    return h('table.f-floors', null, h('caption', null, '층별 면적과 용도'), h('thead', null, h('tr', null, ['층', '면적', '용도'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.map(function (c) { return h('tr', null, h('th', {scope: 'row'}, c[0]), h('td.f-num', null, c[1] || ''), h('td', null, c.slice(2).join(' | '))); })));
   }
 
   function page(id) {
@@ -47,18 +47,33 @@
         l.length ? kinds(l).map(function (k) { var x = l.filter(function (r) { return (r.kind || '') === k; }); return h('section.f-group', null, h('h3', null, k || '구분 없음', h('span', null, x.length + '건')), h('ul.f-cards', null, x.map(card))); }) : h('p', null, all.length ? '찾는 항목이 없습니다.' : '아직 적은 항목이 없습니다.')));
     }
     function lines(r, full) {
-      var f = [['위치', r.place], ['소유·계약', r.hold], ['규모', r.size], ['쓰임', full ? r.use : ''], ['기간', id === 'facility' && r.kind === '공사·수선' ? '' : span(r)], ['날짜', id === 'facility' && r.kind === '공사·수선' ? span(r) : ''], ['주기', r.cycle], ['업체·상대', r.vendor], ['비용', r.cost], ['담당', r.owner]];
+      var f = [['위치', r.place], ['소유·계약', r.hold], ['규모', r.size], ['용도', full ? r.use : ''], ['기간', id === 'facility' && r.kind === '공사·수선' ? '' : span(r)], ['날짜', id === 'facility' && r.kind === '공사·수선' ? span(r) : ''], ['주기', r.cycle], ['업체·상대', r.vendor], ['비용', r.cost], ['담당', r.owner]];
       if (full) f.push(['확인할 점', r.note], ['출처', r.src], ['자료 기준일', day(r.asof)]);
       return h('dl.g-dl', null, f.map(function (x) { return x[1] ? [h('dt', null, x[0]), h('dd', null, x[1])] : null; }));
     }
     function card(r) {
-      return h('li.mp-panel' + (r.floors ? '.is-wide' : ''), null, cover(r), h('div.f-top', null, h('h4', null, h('button', {type: 'button', 'aria-haspopup': 'dialog', onclick: function () { detail(r.id); }}, r.title)), badge(r), dday(r), r._own && h('em.f-state', null, '마스터만')),
-        r.use && h('p.f-use', null, r.use), lines(r), floors(r), r.note && h('p.f-note', null, h('b', null, '확인할 점 '), r.note));
+      return h('li.mp-panel' + (r.floors || staffed(r) ? '.is-wide' : ''), null, cover(r), h('div.f-top', null, h('h4', null, h('button', {type: 'button', 'aria-haspopup': 'dialog', onclick: function () { detail(r.id); }}, r.title)), badge(r), dday(r), r._own && h('em.f-state', null, '마스터만')),
+        r.use && h('p.f-use', null, r.use), lines(r), floors(r), staff(r), r.note && h('p.f-note', null, h('b', null, '확인할 점 '), r.note));
     }
     function detail(k) {
       if (PIC) P.hear(PIC); var r = rows().filter(function (x) { return x.id === k; })[0]; if (!r) { P.say('그 사이 없어진 항목입니다.', true); return; }
-      P.board.modal(r.title, [h('div.f-top', null, badge(r), dday(r)), shots(r), lines(r, true), floors(r),
-        h('div.g-foot', null, h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '닫기'), P.can(id, 'propose') && h('button.w-btn.on', {type: 'button', onclick: function () { P.board.open(id, k, null, function () { if (rows().some(function (x) { return x.id === k; })) detail(k); }); }}, '고치기'))], {wide: !!r.floors || !!PIC, id: id + '-' + k, sub: r.kind});
+      P.board.modal(r.title, [h('div.f-top', null, badge(r), dday(r)), shots(r), lines(r, true), floors(r), staff(r, function () { detail(k); }),
+        h('div.g-foot', null, h('button.w-btn', {type: 'button', onclick: function () { P.$('modal').close(); }}, '닫기'), P.can(id, 'propose') && h('button.w-btn.on', {type: 'button', onclick: function () { P.board.open(id, k, null, function () { if (rows().some(function (x) { return x.id === k; })) detail(k); }); }}, '고치기'))], {wide: !!r.floors || !!PIC || staffed(r), id: id + '-' + k, sub: r.kind});
+    }
+
+    /* 용역 인원: 증명사진, 생년, 입사년월, 근무교대일과 시간 */
+    function staffed(r) { return id === 'asset' && r.kind === '용역' && P.can('crew', 'view'); }
+    function staff(r, back) {
+      if (!staffed(r)) return null;
+      var l = P.list('crew').filter(function (c) { return c.asset === r.id; }).sort(function (a, b) { return (a.state === '그만둠') - (b.state === '그만둠') || (b.job === '안내') - (a.job === '안내') || String(a.name).localeCompare(String(b.name), 'ko'); });
+      var on = l.filter(function (c) { return c.state !== '그만둠'; }), may = P.can('crew', 'propose'), n = function (j) { return on.filter(function (c) { return c.job === j; }).length; };
+      var row = function (t, v) { return [h('dt', null, t), h('dd', null, v || '-')]; };
+      return h('section.f-crew', {'aria-label': r.title + ' 인원'}, h('div.f-shead', null, h('h3', null, '근무 인원', h('span', null, on.length + '명' + (on.length ? '(' + ['안내', '미화'].filter(n).map(function (j) { return j + ' ' + n(j); }).join(', ') + ')' : ''))), may && h('button.w-btn', {type: 'button', 'aria-haspopup': 'dialog', onclick: function () { P.board.open('crew', null, {asset: r.id, state: '근무 중', _own: r._own}, back); }}, '인원 추가')),
+        l.length ? h('ul', null, l.map(function (c) {
+          return h('li' + (c.state === '그만둠' ? '.is-off' : ''), null, c.photo ? h('img', {src: c.photo, alt: c.name + ' 증명사진'}) : h('span.f-face', {'aria-hidden': 'true'}, String(c.name).slice(0, 1)),
+            h('div', null, h('p', null, h('b', null, c.name), h('em.f-state', null, c.job), c.state === '그만둠' && h('em.f-state.is-warn', null, '그만둠')), h('dl', null, row('생년', c.born && c.born + '년'), row('입사', c.joined), row('교대일', c.turn), row('시간', c.hours)), c.note && h('p.g-small', null, c.note),
+              may && h('button.f-edit', {type: 'button', 'aria-haspopup': 'dialog', 'aria-label': c.name + ' 고치기', onclick: function () { P.board.open('crew', c.id, null, back); }}, '고치기')));
+        })) : h('p.g-small', null, '아직 적은 인원이 없습니다.'));
     }
 
     /* 현장 사진: 최근에 찍은 것이 앞에 온다 */

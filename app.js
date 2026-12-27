@@ -72,7 +72,7 @@
   function seed() {
     return Promise.all([P.read('boards'), P.read('teams'), P.read('meta/schema')]).then(function (r) {
       var m = {}, b = r[0] || {}; if (r[2] > P.SCHEMA) return;
-      Object.keys(P.BOARDS).forEach(function (k) { if (!b[k]) m['boards/' + k] = P.BOARDS[k]; else Object.keys(P.BOARDS[k].fields || {}).forEach(function (f) { if (!(b[k].fields || {})[f]) m['boards/' + k + '/fields/' + f] = P.BOARDS[k].fields[f]; }); });
+      Object.keys(P.BOARDS).forEach(function (k) { if (!b[k]) m['boards/' + k] = P.BOARDS[k]; else Object.keys(P.BOARDS[k].fields || {}).forEach(function (f) { if (!(b[k].fields || {})[f]) m['boards/' + k + '/fields/' + f] = P.BOARDS[k].fields[f]; else if (P.OLDLABEL.indexOf(b[k].fields[f].label) >= 0) m['boards/' + k + '/fields/' + f + '/label'] = P.BOARDS[k].fields[f].label; }); });
       if (!r[1]) m.teams = P.TEAMS; if (r[2] !== P.SCHEMA) m['meta/schema'] = P.SCHEMA;
       return Object.keys(m).length ? P.write(m) : null;
     });
