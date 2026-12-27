@@ -11,10 +11,18 @@
   function span(r) { return r.from || r.end ? (r.from === r.end || !r.end ? day(r.from) : day(r.from) + ' ~ ' + day(r.end)) : ''; }
   function dday(r) { var n = left(r); return n === null || n > NEAR ? null : h('em.f-due' + (n < 0 ? '.is-over' : ''), null, n < 0 ? '만료일 지남' : n === 0 ? '오늘 만료' : n + '일 남음'); }
   function badge(r) { return r.state && r.state !== '사용 중' ? h('em.f-state' + (WARN.indexOf(r.state) >= 0 ? '.is-warn' : ''), null, r.state) : null; }
+  // 면적은 ㎡와 평을 함께 보인다. 하나만 적혀 있으면 다른 하나를 계산하고(1평 = 400/121㎡), 둘 다 적혀 있으면 그대로 둔다
+  function area(s, digit) {
+    var num = function (x, d) { return x.toLocaleString('ko-KR', {maximumFractionDigits: d, minimumFractionDigits: d}); };
+    return String(s || '').replace(/(\d[\d,.]*)\s*(?:㎡|m²|m2|제곱미터)(\s*\([^)]*평\))?|(\d[\d,.]*)\s*평(\s*\([^)]*(?:㎡|m²|m2|제곱미터)\))?/g, function (all, m, py, p, sq) {
+      var n = parseFloat((m || p).replace(/,/g, '')); if (py || sq || isNaN(n)) return all;
+      return m ? m + '㎡(' + num(n * 121 / 400, digit || 0) + '평)' : p + '평(' + num(n * 400 / 121, digit || 0) + '㎡)';
+    });
+  }
   // 층별 칸은 한 줄에 '층 | 면적 | 용도'으로 적는다
   function floors(r) {
     var l = String(r.floors || '').split('\n').filter(function (x) { return x.trim(); }).map(function (x) { return x.split('|').map(function (c) { return c.trim(); }); }); if (!l.length) return null;
-    return h('table.f-floors', null, h('caption', null, '층별 면적과 용도'), h('thead', null, h('tr', null, ['층', '면적', '용도'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.map(function (c) { return h('tr', null, h('th', {scope: 'row'}, c[0]), h('td.f-num', null, c[1] || ''), h('td', null, c.slice(2).join(' | '))); })));
+    return h('table.f-floors', null, h('caption', null, '층별 면적과 용도'), h('thead', null, h('tr', null, ['층', '면적', '용도'].map(function (t) { return h('th', {scope: 'col'}, t); }))), h('tbody', null, l.map(function (c) { return h('tr', null, h('th', {scope: 'row'}, c[0]), h('td.f-num', null, area(c[1], 1)), h('td', null, c.slice(2).join(' | '))); })));
   }
 
   function page(id) {
@@ -47,7 +55,7 @@
         l.length ? kinds(l).map(function (k) { var x = l.filter(function (r) { return (r.kind || '') === k; }); return h('section.f-group', null, h('h3', null, k || '구분 없음', h('span', null, x.length + '건')), h('ul.f-cards', null, x.map(card))); }) : h('p', null, all.length ? '찾는 항목이 없습니다.' : '아직 적은 항목이 없습니다.')));
     }
     function lines(r, full) {
-      var f = [['위치', r.place], ['소유·계약', r.hold], ['규모', r.size], ['용도', full ? r.use : ''], ['기간', id === 'facility' && r.kind === '공사·수선' ? '' : span(r)], ['날짜', id === 'facility' && r.kind === '공사·수선' ? span(r) : ''], ['주기', r.cycle], ['업체·상대', r.vendor], ['비용', r.cost], ['담당', r.owner]];
+      var f = [['위치', r.place], ['소유·계약', r.hold], ['규모', area(r.size)], ['용도', full ? r.use : ''], ['기간', id === 'facility' && r.kind === '공사·수선' ? '' : span(r)], ['날짜', id === 'facility' && r.kind === '공사·수선' ? span(r) : ''], ['주기', r.cycle], ['업체·상대', r.vendor], ['비용', r.cost], ['담당', r.owner]];
       if (full) f.push(['확인할 점', r.note], ['출처', r.src], ['자료 기준일', day(r.asof)]);
       return h('dl.g-dl', null, f.map(function (x) { return x[1] ? [h('dt', null, x[0]), h('dd', null, x[1])] : null; }));
     }
