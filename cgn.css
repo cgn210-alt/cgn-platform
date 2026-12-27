@@ -211,3 +211,29 @@ input[type=file]{font:inherit;font-size:13px;color:var(--color-fg-muted);max-wid
 @media (max-width:560px){.a-hero{min-height:0;padding:78px 16px 128px;border-radius:16px}.a-hero h2{font-size:32px}.a-lead{font-size:14px}.a-eng{font-size:22px;left:70px;top:18px}.a-slash{left:-40px}.a-medal{width:200px}.a-podium{margin-top:-104px}.a-in{padding:14px 10px}.a-in .a-cup,.is-p1 .a-cup,.is-p2 .a-cup{width:58px;height:58px}.is-p1 .a-in b,.is-p2 .a-in b,.a-in b{font-size:15px}.a-ribbon,.is-p1 .a-ribbon,.is-p2 .a-ribbon{min-height:46px;font-size:13px}.a-in .a-name{font-size:13px}.a-pill{padding:4px 14px;font-size:13px}
 .a-year{grid-template-columns:minmax(0,1fr);gap:12px}.a-yhead{position:static;display:flex;gap:10px;align-items:baseline}.a-yhead h3{font-size:28px}.a-row{padding:14px 12px;gap:12px}.a-row .a-cup{width:36px;height:36px}.a-row img{width:60px;height:60px}.a-wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.a-wall .a-frame{height:180px;padding:8px}.a-wall .a-frame img{max-height:162px}.a-bar .w-in{flex-basis:100%;max-width:none}}
 @media (prefers-reduced-motion:reduce){.a-podium button{transition:none}.a-podium button:hover{transform:none}}
+
+/* 왼쪽 목록: 구역마다 제목과 선으로 나누고, 조직도는 CGN과 온누리교회를 가지로 잇는다 */
+.n-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#3b4452}
+.n-head svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--cgn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.n-tree .n-head{font-size:15px;color:var(--cgn-deep)}
+@media (min-width:1101px){
+  .mp .mp-tabs{gap:0;padding:12px}
+  .n-sec{flex:none;padding:9px 0 8px;border-top:1px solid #d8dde4}
+  .n-sec.n-tree{padding:10px 8px 8px;margin-bottom:12px;border:1px solid #d8dde4;border-radius:12px;background:#fafbfc}
+  .n-tree+.n-sec{border-top:0;padding-top:0}
+  .n-head{padding:0 14px 3px}.n-tree .n-head{padding:0 6px 6px}
+  .n-list{display:grid;gap:1px}
+  .n-list .mp-tab{min-height:34px;padding:5px 14px}.n-list .mp-tab[aria-selected="true"]::before{top:8px;bottom:8px}
+  .n-tree .n-list{margin-left:15px}
+  .n-tree .mp-tab{margin-left:16px;padding:5px 10px;gap:9px;overflow:visible}
+  .n-tree .n-list .mp-tab::after{content:"";position:absolute;left:-16px;top:-1px;width:12px;height:18px;border-left:2px solid #c9d0d9;border-bottom:2px solid #c9d0d9;border-radius:0 0 0 6px}
+  .n-tree .n-list .mp-tab+.mp-tab::after{top:-18px;height:35px}
+}
+@media (max-width:1100px){
+  .mp .mp-tabs{display:block;max-width:none;padding:4px 12px}
+  .n-sec{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-top:1px solid #d8dde4}.n-sec:first-child{border-top:0}
+  .n-head{min-height:40px;gap:5px}.n-tree .n-head{font-size:14px}.n-head svg{width:17px;height:17px}
+  .n-list{display:flex;flex-wrap:wrap;gap:2px 4px}
+  .n-list .mp-tab{flex:none;flex-direction:row;justify-content:center;min-height:40px;padding:6px 10px;font-size:14px;letter-spacing:0}.n-list .mp-tab svg{display:none}
+  .n-tree .n-list .mp-tab{border:1px solid #d8dde4}
+}

@@ -124,9 +124,16 @@
     if (P.master || items.some(function (b) { return P.can(b, 'propose') && !P.can(b, 'edit'); })) { view('req', h('div', {id: 'reqbox'})); tabs.push(['req', P.master ? '승인함' : '내 요청']); }
     if (P.master) { view('admin', h('div', {id: 'adminbox'})); tabs.push(['admin', '관리']); }
     var keep = tabs.map(function (x) { return x[0]; }); Object.keys(views).forEach(function (k) { if (keep.indexOf(k) < 0) views[k].remove(); });
-    nav.replaceChildren.apply(nav, tabs.map(function (x) {
-      var b = h('button.mp-tab', {type: 'button', role: 'tab', id: 'tab-' + x[0], 'aria-selected': 'false', 'aria-controls': x[0]}); b.dataset.go = x[0]; var i = icons[x[0]] || ICON[x[0]] || ICON.other; b.append(typeof i === 'string' ? svg(i) : i, h('span', null, x[1])); if (x[0] === 'req') b.append(h('em.hide', {id: 'reqn'})); return b;
-    })); nav.style.setProperty('--tabs', tabs.length > 10 ? Math.ceil(tabs.length / 2) : tabs.length);
+    var first = tabs[0][0]; // 처음 여는 화면은 목록 차례와 상관없이 업무판이다
+    function tab(x) {
+      var b = h('button.mp-tab', {type: 'button', role: 'tab', id: 'tab-' + x[0], 'aria-selected': 'false', 'aria-controls': x[0]}); b.dataset.go = x[0]; var i = icons[x[0]] || ICON[x[0] === 'org' ? 'cgn' : x[0]] || ICON.other; b.append(typeof i === 'string' ? svg(i) : i, h('span', null, x[2] || x[1])); if (x[2]) b.setAttribute('aria-label', x[1]); if (x[0] === 'req') b.append(h('em.hide', {id: 'reqn'})); return b;
+    }
+    // 왼쪽 목록을 구역으로 나눈다. 구역에 없는 새 게시판은 '그 밖의 게시판'에 모인다
+    var put = {}; nav.replaceChildren.apply(nav, NAV.map(function (g) {
+      var l = tabs.filter(function (x) { return g.of ? g.of.indexOf(x[0]) >= 0 : !put[x[0]] && !NAV.some(function (o) { return o.of && o.of.indexOf(x[0]) >= 0; }); }); if (!l.length) return null;
+      if (g.of) l.sort(function (a, b) { return g.of.indexOf(a[0]) - g.of.indexOf(b[0]); }); l.forEach(function (x) { put[x[0]] = 1; });
+      return h('div.n-sec' + (g.tree ? '.n-tree' : ''), {role: 'presentation'}, h('div.n-head', {role: 'presentation'}, g.tree && svg(ICON.org), h('span', null, g.name)), h('div.n-list', {role: 'presentation'}, l.map(function (x) { return tab(g.tree ? [x[0], g.tree[x[0]] + ' 조직도', g.tree[x[0]]] : x); })));
+    }).filter(Boolean));
     window.XSRC = P.extra.map(P.srcName);
     page.querySelector('.g-who').textContent = P.master ? '이 일지는 본인에게만 보입니다.' : '이 일지는 본인과 소속 팀장, 마스터만 볼 수 있습니다.';
     var wl = page.querySelector('#worklog'), lead = page.querySelector('.g-who').parentElement; lead.classList.add('g-mine'); lead.after(h('p.mp-small.g-other.hide', null, '읽기만 할 수 있습니다. 업무를 돕고 나누는 데에만 써 주세요.'));
@@ -137,9 +144,11 @@
     $('page').replaceChildren(page); tasks();
     document.body.append(h('script', {textContent: $('code').textContent}));
     var on = {team: P.team.draw, admin: P.admin.draw}; Object.keys(P.pages).forEach(function (k) { if (P.pages[k].open) on[k] = P.pages[k].open; }); document.querySelectorAll('.mp-tab').forEach(function (b) { if (on[b.dataset.go]) b.addEventListener('click', on[b.dataset.go]); if (P.master) b.addEventListener('click', function () { if (b.dataset.go !== 'worklog' && P.logOf) log(P.key); else if (b.dataset.go === 'worklog') whose(); }); });
-    if (P.master) P.admin.draw(); var want = location.hash.slice(2), all = [].slice.call(document.querySelectorAll('.mp-tab')); (all.filter(function (x) { return x.dataset.go === want; })[0] || all[0]).click();
+    if (P.master) P.admin.draw(); var want = location.hash.slice(2), all = [].slice.call(document.querySelectorAll('.mp-tab')); (all.filter(function (x) { return x.dataset.go === want; })[0] || all.filter(function (x) { return x.dataset.go === first; })[0]).click();
   }
-  var ICON = {award: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 15v4M8 20h8', tube: 'M3 5h18v14H3zM10 9l5 3-5 3z', church: 'M12 2v6M9.5 4.5h5M5 21v-8l7-5 7 5v8zM10 21v-5h4v5', org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
+  var NAV = [{name: '조직도', of: ['org', 'church'], tree: {org: 'CGN', church: '온누리교회'}}, {name: '업무', of: ['board', 'worklog', 'duty', 'calendar', 'road']}, {name: '보고·예산', of: ['meeting', 'year', 'budget']},
+    {name: 'CGN 자료', of: ['tube', 'story', 'award']}, {name: '안내', of: ['phone', 'team', 'plan']}, {name: '그 밖의 게시판'}, {name: '관리', of: ['req', 'admin']}];
+  var ICON = {award: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 15v4M8 20h8', tube: 'M3 5h18v14H3zM10 9l5 3-5 3z', cgn: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3', church: 'M12 2v6M9.5 4.5h5M5 21v-8l7-5 7 5v8zM10 21v-5h4v5', org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2', team: 'M4 19V9m6 10V5m6 14v-7m4 7H2', req: 'M5 12l4 4 10-10M4 20h16', admin: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4', other: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'};
   function svg(d) { var n = 'http://www.w3.org/2000/svg', s = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
 
   // 팀 이름과 새 팀을 전용 화면에 맞춘다
