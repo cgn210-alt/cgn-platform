@@ -83,13 +83,15 @@
     if (logOff) logOff(); P.logOf = key === P.key ? '' : key; P.raw.worklog = []; P.raw.worknow = []; P.run.touch(['worklog', 'worknow']);
     var r = P.ref('worklog/' + key), v = $('worklog'), cb = r.on('value', function (s) { var w = s.val() || {}; P.raw.worklog = docs(w.days); P.raw.worknow = P.logOf ? [] : docs(w.state); v.classList.toggle('is-empty', !P.raw.worklog.length); P.run.touch(['worklog', 'worknow']); }, function () { if (P.logOf) P.say('업무일지를 불러오지 못했습니다.', true); });
     logOff = function () { r.off('value', cb); }; if (!log.on) { log.on = true; P.off.push(function () { logOff(); }); }
-    v.classList.toggle('is-reading', !!P.logOf); v.querySelector('h2').textContent = P.logOf ? (P.people[key] || '구성원') + ' 업무일지' : '내 업무일지'; v.querySelector('.g-mine').classList.toggle('hide', !!P.logOf); v.querySelector('.g-other').classList.toggle('hide', !P.logOf); whose();
+    v.classList.toggle('is-reading', !!P.logOf); v.querySelector('h2').textContent = P.logOf ? (P.people[key] || '구성원') + ' 업무일지' : '업무일지'; v.querySelector('.g-mine').classList.toggle('hide', !!P.logOf); v.querySelector('.g-other').classList.toggle('hide', !P.logOf); whose();
   }
   function whose() {
     var box = $('logwho'); if (!box) return; var got = [], now = P.logOf || P.key;
-    function row(name, keys) { got = got.concat(keys); return keys.length > 0 && h('div', null, h('span.g-small', null, name), h('div.g-count', null, keys.map(function (k) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(k === now), onclick: function () { if (k !== (P.logOf || P.key)) log(k); }}, k === P.key ? '내 일지' : P.people[k] || k); }))); }
+    function row(name, keys) { got = got.concat(keys); return keys.length > 0 && h('div', null, h('span.g-small', null, name), h('div.g-count', null, keys.map(function (k) { return h('button.g-chip', {type: 'button', 'aria-pressed': String(k === now), onclick: function () { if (k !== (P.logOf || P.key)) log(k); }}, k === P.key ? mine() : P.people[k] || k); }))); }
     function names(o) { return Object.keys(o).filter(function (k) { return k !== P.key; }).sort(function (a, b) { return (P.people[a] || a).localeCompare(P.people[b] || b, 'ko'); }); }
-    box.replaceChildren.apply(box, [row('나', [P.key])].concat(P.sorted(P.teams).map(function (t) { return row(P.teams[t].name, names(P.teams[t].members || {})); }), row('팀 없음', names(P.people).filter(function (k) { return got.indexOf(k) < 0 && !P.sorted(P.teams).some(function (t) { return (P.teams[t].members || {})[k]; }); }))).filter(Boolean));
+    // 마스터 이름은 조직도 게시판의 경영관리실 실장에서 읽는다. 공개 저장소에는 이름을 적지 않는다
+    function mine() { var r = P.list('org').filter(function (x) { return x.room === '경영관리실' && x.role === '실장'; })[0]; return P.people[P.key] || (r && r.name) || '내 일지'; }
+    var hq = P.teams.hq || {}; box.replaceChildren.apply(box, [row(hq.name || '총괄', [P.key].concat(names(hq.members || {})))].concat(P.sorted(P.teams).filter(function (t) { return t !== 'hq'; }).map(function (t) { return row(P.teams[t].name, names(P.teams[t].members || {})); }), row('팀 없음', names(P.people).filter(function (k) { return got.indexOf(k) < 0 && !P.sorted(P.teams).some(function (t) { return (P.teams[t].members || {})[k]; }); }))).filter(Boolean));
   }
   function docs(o) { return Object.keys(o || {}).map(function (k) { return Object.assign({}, o[k], {id: k}); }); }
   function late(b) { return !!(P.BOARDS[b] || {}).lazy; }
